@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMinFutureDateTimeLocal } from "@/hooks/useMinFutureDateTimeLocal";
 import { createOrganizerEvent } from "@/services/organizerService";
+import { notifyError, notifySuccess } from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
@@ -123,10 +124,11 @@ export function useCreateEventForm() {
         !Number.isFinite(priceNum) ||
         priceNum < 0
       ) {
-        setErrorMessage(
-          "Please fill in Event Title, City, Venue, and valid Capacity & Price.",
-        );
+        const message =
+          "Please fill in Event Title, City, Venue, and valid Capacity & Price.";
+        setErrorMessage(message);
         setSuccessMessage(null);
+        notifyError(message, "create-event-validation");
         return;
       }
 
@@ -135,6 +137,7 @@ export function useCreateEventForm() {
         setDateError(message);
         setErrorMessage(message);
         setSuccessMessage(null);
+        notifyError(message, "create-event-date");
         return;
       }
 
@@ -145,10 +148,11 @@ export function useCreateEventForm() {
 
       try {
         const created = await createOrganizerEvent(trimmedValues);
+        const successText =
+          "Event published! Live on Event Discovery and ready for bookings.";
         setCreatedEventId(created.id);
-        setSuccessMessage(
-          "Event published! Live on Event Discovery and ready for bookings.",
-        );
+        setSuccessMessage(successText);
+        notifySuccess(successText);
         redirectTimerRef.current = setTimeout(() => {
           router.push("/organizer");
         }, 700);
@@ -158,11 +162,12 @@ export function useCreateEventForm() {
           router.replace("/login?redirect=/create-event");
           return;
         }
-        setErrorMessage(
+        const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to publish event. Please try again.",
-        );
+            : "Unable to publish event. Please try again.";
+        setErrorMessage(message);
+        notifyError(message);
       } finally {
         setIsSubmitting(false);
       }

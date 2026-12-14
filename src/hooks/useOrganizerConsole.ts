@@ -11,6 +11,11 @@ import {
   toggleAttendeeCheckin,
   updateOrganizerEvent,
 } from "@/services/organizerService";
+import {
+  notifyError,
+  notifyInfo,
+  notifySuccess,
+} from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
@@ -99,6 +104,7 @@ export function useOrganizerConsole() {
     } catch (err: unknown) {
       if (err instanceof HttpServiceError) {
         setConsoleError(err.message);
+        notifyError(err.message, "organizer-details-error");
       }
     } finally {
       setIsLoadingRoster(false);
@@ -151,11 +157,12 @@ export function useOrganizerConsole() {
           router.replace("/login?redirect=/organizer");
           return;
         }
-        setConsoleError(
+        const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to load organizer console.",
-        );
+            : "Unable to load organizer console.";
+        setConsoleError(message);
+        notifyError(message, "organizer-load-error");
       })
       .finally(() => {
         if (!cancelled) {
@@ -216,6 +223,9 @@ export function useOrganizerConsole() {
       }
 
       const previousAttendees = roster.attendees;
+      const attendeeName =
+        previousAttendees.find((row) => row.bookingId === bookingId)
+          ?.attendeeName ?? "attendee";
       setCheckinError(null);
 
       setRoster((current) =>
@@ -248,15 +258,21 @@ export function useOrganizerConsole() {
               }
             : null,
         );
+        notifySuccess(
+          updated.checkedIn
+            ? `Checked in ${attendeeName}.`
+            : `Reverted check-in for ${attendeeName}.`,
+        );
       } catch (err: unknown) {
         setRoster((current) =>
           current ? { ...current, attendees: previousAttendees } : null,
         );
-        setCheckinError(
+        const message =
           err instanceof HttpServiceError
             ? `${err.message} Reverted to previous state.`
-            : "Check-in update failed. Reverted to previous state.",
-        );
+            : "Check-in update failed. Reverted to previous state.";
+        setCheckinError(message);
+        notifyError(message);
       }
     },
     [roster],
@@ -289,14 +305,17 @@ export function useOrganizerConsole() {
         !values.eventDateLocal ||
         Number(values.totalCapacity) < 1
       ) {
-        setEventModalError(
-          "Please fill in title, schedule, city, venue, and valid capacity.",
-        );
+        const message =
+          "Please fill in title, schedule, city, venue, and valid capacity.";
+        setEventModalError(message);
+        notifyError(message, "organizer-event-validation");
         return;
       }
 
       if (!isFutureEventDate(values.eventDateLocal)) {
-        setEventModalError("Event date & time must be in the future.");
+        const message = "Event date & time must be in the future.";
+        setEventModalError(message);
+        notifyError(message, "organizer-event-date");
         return;
       }
 
@@ -319,12 +338,18 @@ export function useOrganizerConsole() {
           void loadEventDetails(saved.id);
         }
         setIsEventModalOpen(false);
+        notifySuccess(
+          editingEvent
+            ? `Updated "${saved.title}".`
+            : `Created "${saved.title}".`,
+        );
       } catch (err: unknown) {
-        setEventModalError(
+        const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to save event. Please try again.",
-        );
+            : "Unable to save event. Please try again.";
+        setEventModalError(message);
+        notifyError(message);
       } finally {
         setIsSavingEvent(false);
       }
@@ -348,13 +373,16 @@ export function useOrganizerConsole() {
       const normalizedCode = values.code.trim().toUpperCase();
       const val = Number(values.discountValue);
       if (!normalizedCode || !val || val <= 0) {
-        setPromoModalError(
-          "Enter a valid uppercase code and positive discount value.",
-        );
+        const message =
+          "Enter a valid uppercase code and positive discount value.";
+        setPromoModalError(message);
+        notifyError(message, "organizer-promo-validation");
         return;
       }
       if (!selectedEventId) {
-        setPromoModalError("Select or create an event first.");
+        const message = "Select or create an event first.";
+        setPromoModalError(message);
+        notifyError(message, "organizer-promo-event");
         return;
       }
 
@@ -365,12 +393,14 @@ export function useOrganizerConsole() {
         const created = await createEventPromo(selectedEventId, values);
         setPromos((current) => [created, ...current]);
         setIsPromoModalOpen(false);
+        notifySuccess(`Promo code ${created.code} created.`);
       } catch (err: unknown) {
-        setPromoModalError(
+        const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to create promo code.",
-        );
+            : "Unable to create promo code.";
+        setPromoModalError(message);
+        notifyError(message);
       } finally {
         setIsSavingPromo(false);
       }
@@ -413,13 +443,15 @@ export function useOrganizerConsole() {
         cancelTargetEvent.coverImageUrl,
       );
       await refreshConsole();
+      notifyInfo(`"${cancelTargetEvent.title}" has been cancelled.`);
       setCancelTargetEvent(null);
     } catch (err: unknown) {
-      setConsoleError(
+      const message =
         err instanceof HttpServiceError
           ? err.message
-          : "Unable to cancel event.",
-      );
+          : "Unable to cancel event.";
+      setConsoleError(message);
+      notifyError(message);
     } finally {
       setIsCancellingEvent(false);
     }

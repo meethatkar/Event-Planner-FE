@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type FormEvent } from "react";
 import { cancelAttendeeBooking } from "@/services/dashboardService";
+import { notifyError, notifySuccess, notifyWarning } from "@/services/toastService";
 import { HttpServiceError } from "@/types/api";
 import type { CancellationReason } from "@/types/tickets";
 
@@ -36,7 +37,9 @@ export function useCancelBookingForm(
       }
 
       if (!reason) {
-        setReasonError("Please select a reason for cancelling.");
+        const message = "Please select a reason for cancelling.";
+        setReasonError(message);
+        notifyWarning(message, "cancel-reason-warning");
         return;
       }
 
@@ -46,10 +49,11 @@ export function useCancelBookingForm(
 
       try {
         await cancelAttendeeBooking(bookingId);
+        const successText =
+          "Booking cancelled. Seat released and waitlist #1 has been auto-promoted.";
         setIsCancelled(true);
-        setSuccessMessage(
-          "Booking cancelled. Seat released and waitlist #1 has been auto-promoted.",
-        );
+        setSuccessMessage(successText);
+        notifySuccess(successText);
         onCancelled?.(bookingId);
       } catch (error: unknown) {
         const message =
@@ -57,6 +61,7 @@ export function useCancelBookingForm(
             ? error.message
             : "Unable to cancel booking. Please try again.";
         setSubmitError(message);
+        notifyError(message);
       } finally {
         setIsSubmitting(false);
       }

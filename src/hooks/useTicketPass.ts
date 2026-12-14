@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchUserBookings } from "@/services/dashboardService";
+import { notifyError } from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
@@ -81,11 +82,12 @@ export function useTicketPass({
           router.replace(loginRedirect);
           return;
         }
-        setError(
+        const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to load ticket details.",
-        );
+            : "Unable to load ticket details.";
+        setError(message);
+        notifyError(message, "ticket-pass-error");
       })
       .finally(() => {
         if (!cancelled) {

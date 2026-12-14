@@ -3,6 +3,7 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchEventsCatalog } from "@/services/eventsService";
+import { notifyError } from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import type {
@@ -75,6 +76,7 @@ export function useExploreEvents() {
           ? err.message
           : "Unable to load events. Please ensure the backend server is running.";
       setError(message);
+      notifyError(message, "explore-events-error");
     } finally {
       if (abortControllerRef.current === controller) {
         setIsLoading(false);
@@ -102,6 +104,7 @@ export function useExploreEvents() {
             ? err.message
             : "Unable to load events. Please ensure the backend server is running.";
         setError(message);
+        notifyError(message, "explore-events-error");
       })
       .finally(() => {
         if (!controller.signal.aborted) {

@@ -8,6 +8,7 @@ import {
   markAllNotificationsRead,
   markNotificationAsRead,
 } from "@/services/dashboardService";
+import { notifyError, notifyInfo, notifySuccess } from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import type {
@@ -117,6 +118,7 @@ export function useAttendeeDashboard() {
             ? error.message
             : "Unable to load your dashboard. Please ensure the backend is running.";
         setActionError(message);
+        notifyError(message, "dashboard-load-error");
       })
       .finally(() => {
         if (!isCancelled) {
@@ -246,12 +248,14 @@ export function useAttendeeDashboard() {
       setWaitlists((current) =>
         current.filter((entry) => entry.id !== result.removedId),
       );
+      notifyInfo("You have left the waitlist.");
     } catch (error: unknown) {
       const message =
         error instanceof HttpServiceError
           ? error.message
           : "Unable to leave waitlist. Please try again.";
       setActionError(message);
+      notifyError(message);
     } finally {
       setLeavingWaitlistId(null);
     }
@@ -271,6 +275,7 @@ export function useAttendeeDashboard() {
           ? error.message
           : "Unable to mark notification as read.";
       setActionError(message);
+      notifyError(message);
     }
   }, []);
 
@@ -289,12 +294,14 @@ export function useAttendeeDashboard() {
       setNotifications((current) =>
         current.map((item) => ({ ...item, isUnread: false })),
       );
+      notifySuccess("All notifications marked as read.");
     } catch (error: unknown) {
       const message =
         error instanceof HttpServiceError
           ? error.message
           : "Unable to update notifications. Please try again.";
       setActionError(message);
+      notifyError(message);
     } finally {
       setIsMarkingRead(false);
     }

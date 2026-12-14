@@ -9,6 +9,11 @@ import {
   joinEventWaitlistQueue,
   previewBookingPrice,
 } from "@/services/eventsService";
+import {
+  notifyError,
+  notifySuccess,
+  notifyWarning,
+} from "@/services/toastService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
@@ -75,10 +80,13 @@ export function useEventCheckout(eventId: string) {
         }
         if (err instanceof HttpServiceError && err.status === 404) {
           setIsNotFound(true);
-        } else if (err instanceof HttpServiceError) {
-          setLoadError(err.message);
         } else {
-          setLoadError("Unable to load event details.");
+          const message =
+            err instanceof HttpServiceError
+              ? err.message
+              : "Unable to load event details.";
+          setLoadError(message);
+          notifyError(message, "event-detail-load-error");
         }
       })
       .finally(() => {
@@ -111,7 +119,11 @@ export function useEventCheckout(eventId: string) {
   );
 
   const syncPricePreview = useCallback(
-    async (nextQty: number, promoCode: string | null) => {
+    async (
+      nextQty: number,
+      promoCode: string | null,
+      showFeedbackToast = false,
+    ) => {
       if (!isAuthenticated || !event || isSoldOut) {
         return;
       }
@@ -129,18 +141,29 @@ export function useEventCheckout(eventId: string) {
             isValid: preview.promoApplied,
             message: preview.message,
           });
+          if (showFeedbackToast) {
+            if (preview.promoApplied) {
+              notifySuccess(preview.message, "promo-preview");
+            } else {
+              notifyError(preview.message, "promo-preview");
+            }
+          }
         }
       } catch (err: unknown) {
         if (promoCode) {
+          const message =
+            err instanceof HttpServiceError
+              ? err.message
+              : "Unable to validate promo code.";
           setAppliedPromoCode(null);
           setDiscountInr(0);
           setPromoFeedback({
             isValid: false,
-            message:
-              err instanceof HttpServiceError
-                ? err.message
-                : "Unable to validate promo code.",
+            message,
           });
+          if (showFeedbackToast) {
+            notifyError(message, "promo-preview");
+          }
         }
       } finally {
         setIsPreviewingPrice(false);
@@ -180,21 +203,24 @@ export function useEventCheckout(eventId: string) {
     setPromoInput(normalized);
 
     if (!normalized) {
+      const message = "Enter a promo code to apply.";
       setAppliedPromoCode(null);
       setDiscountInr(0);
       setPromoFeedback({
         isValid: false,
-        message: "Enter a promo code to apply.",
+        message,
       });
+      notifyWarning(message, "promo-empty");
       return;
     }
 
     if (!isAuthenticated) {
+      notifyWarning("Please sign in to apply a promo code.", "promo-auth");
       router.push(`/login?redirect=${encodeURIComponent(`/events/${eventId}`)}`);
       return;
     }
 
-    await syncPricePreview(quantity, normalized);
+    await syncPricePreview(quantity, normalized, true);
   }, [
     promoInput,
     isAuthenticated,
@@ -206,7 +232,12 @@ export function useEventCheckout(eventId: string) {
 
   const runCheckout = useCallback(
     async (mode: "BOOK" | "WAITLIST") => {
-      if (!event || isSubmitting || isPastEvent) {
+      if (!event || isSubmitting) {
+        return;
+      }
+
+      if (isPastEvent) {
+        notifyError("Cannot book a past event.", "past-event-blocked");
         return;
       }
 
@@ -215,10 +246,12 @@ export function useEventCheckout(eventId: string) {
         : Number.NaN;
       if (!Number.isNaN(eventTimestamp) && eventTimestamp <= Date.now()) {
         setIsPastEvent(true);
+        notifyError("Cannot book a past event.", "past-event-blocked");
         return;
       }
 
       if (!isAuthenticated) {
+        notifyWarning("Please sign in to continue booking.", "checkout-auth");
         router.push(
           `/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`,
         );
@@ -282,6 +315,13 @@ export function useEventCheckout(eventId: string) {
 
         if (result.mode === "BOOKED") {
           setAvailableSeats((prev) => Math.max(0, prev - result.quantity));
+          notifySuccess(
+            `Booking confirmed! Code: ${result.confirmationCode || "Issued"}`,
+          );
+        } else {
+          notifySuccess(
+            `Added to waitlist at position #${result.queuePosition ?? 1}.`,
+          );
         }
         setConfirmation(result);
       } catch (err: unknown) {
@@ -294,12 +334,16 @@ export function useEventCheckout(eventId: string) {
         if (err instanceof HttpServiceError && err.status === 409) {
           setHasConflict(true);
           setAvailableSeats(0);
+          notifyWarning(
+            "Seats were just booked by another user. Join the waitlist below.",
+          );
         } else {
           const message =
             err instanceof HttpServiceError
               ? err.message
               : "Unable to complete request. Please try again.";
           setCheckoutError(message);
+          notifyError(message);
         }
       } finally {
         clearStepTimers();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { notifyError, notifySuccess } from "@/services/toastService";
 import { HttpServiceError } from "@/types/api";
 import type { AuthSession, FieldErrors } from "@/types/auth";
 
@@ -39,13 +40,17 @@ export function useAuthSubmission<TField extends string>() {
         const session = await runRequest();
         onAuthenticated(session);
         setStatusMessage(session.message);
+        notifySuccess(session.message, "auth-status");
       } catch (error: unknown) {
+        const message =
+          error instanceof HttpServiceError
+            ? error.message
+            : "Unable to complete request. Please try again.";
         if (error instanceof HttpServiceError) {
           setFieldErrors(error.fieldErrors as FieldErrors<TField>);
-          setFormError(error.message);
-        } else {
-          setFormError("Unable to complete request. Please try again.");
         }
+        setFormError(message);
+        notifyError(message, "auth-error");
       } finally {
         setIsSubmitting(false);
       }

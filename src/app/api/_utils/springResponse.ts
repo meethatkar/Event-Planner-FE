@@ -86,3 +86,28 @@ export function requireBearerClaims(request: Request): TokenClaims | null {
   };
 }
 
+export function requireOrganizerClaims(
+  request: Request,
+): { claims: TokenClaims } | { errorResponse: NextResponse<BackendErrorResponse> } {
+  const claims = requireBearerClaims(request);
+  if (!claims) {
+    return {
+      errorResponse: springError(
+        401,
+        "Unauthorized",
+        "Please sign in to continue.",
+      ),
+    };
+  }
+  if (claims.role !== "ORGANIZER") {
+    return {
+      errorResponse: springError(
+        403,
+        "Forbidden",
+        "Organizer role required to access this resource.",
+      ),
+    };
+  }
+  return { claims };
+}
+

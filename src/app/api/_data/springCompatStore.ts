@@ -6,6 +6,13 @@ import type {
   SpringPageDto,
   WaitlistResponseDto,
 } from "@/types/events";
+import type {
+  AnalyticsResponseDto,
+  CreateEventRequestDto,
+  CreatePromoRequestDto,
+  PromoResponseDto,
+  RosterResponseDto,
+} from "@/types/organizer";
 
 const INITIAL_EVENTS: readonly EventResponseDto[] = [
   {
@@ -528,5 +535,287 @@ export function markSpringNotificationRead(
   }
   target.isRead = true;
   return { ...target };
+}
+
+interface StoredPromo extends PromoResponseDto {
+  eventId: number;
+  global: boolean;
+}
+
+const promosState: StoredPromo[] = [
+  {
+    id: 1,
+    eventId: 1,
+    global: true,
+    code: "EARLY20",
+    discountType: "PERCENTAGE",
+    discountValue: 20,
+    minQuantity: 1,
+    maxUses: 50,
+    currentUses: 42,
+    expiresAt: "2026-12-18T23:59:59",
+    active: true,
+  },
+  {
+    id: 2,
+    eventId: 1,
+    global: true,
+    code: "SAVE500",
+    discountType: "FIXED_AMOUNT",
+    discountValue: 500,
+    minQuantity: 1,
+    maxUses: 30,
+    currentUses: 19,
+    expiresAt: "2026-12-25T23:59:59",
+    active: true,
+  },
+];
+
+const extraRosterBookings: BookingResponseDto[] = [
+  {
+    id: 101,
+    confirmationCode: "EVT-2026-3B1C8",
+    eventId: 1,
+    eventTitle: "React Conf Mumbai 2026",
+    eventDate: "2026-12-19T09:30:00",
+    venue: "Jio World Convention Centre, BKC, Mumbai",
+    attendeeName: "Rohan Kapoor",
+    attendeeEmail: "rohan.k@example.com",
+    quantity: 2,
+    unitPrice: 1499,
+    discountAmount: 0,
+    finalPrice: 2998,
+    promoCodeUsed: null,
+    status: "CONFIRMED",
+    checkedIn: true,
+    promotedFromWaitlist: false,
+    createdAt: "2026-12-13T17:00:00",
+    cancelledAt: null,
+  },
+  {
+    id: 102,
+    confirmationCode: "EVT-2026-9A5D4",
+    eventId: 1,
+    eventTitle: "React Conf Mumbai 2026",
+    eventDate: "2026-12-19T09:30:00",
+    venue: "Jio World Convention Centre, BKC, Mumbai",
+    attendeeName: "Ananya Desai",
+    attendeeEmail: "ananya.d@example.com",
+    quantity: 1,
+    unitPrice: 1499,
+    discountAmount: 0,
+    finalPrice: 1499,
+    promoCodeUsed: null,
+    status: "CONFIRMED",
+    checkedIn: false,
+    promotedFromWaitlist: false,
+    createdAt: "2026-12-13T18:00:00",
+    cancelledAt: null,
+  },
+];
+
+const extraRosterWaitlist: WaitlistResponseDto[] = [
+  {
+    id: 201,
+    eventId: 1,
+    eventTitle: "React Conf Mumbai 2026",
+    attendeeName: "Meera Joshi",
+    requestedQuantity: 1,
+    status: "WAITING",
+    queuePosition: 1,
+    createdAt: "2026-12-14T08:12:00",
+    promotedAt: null,
+  },
+  {
+    id: 202,
+    eventId: 1,
+    eventTitle: "React Conf Mumbai 2026",
+    attendeeName: "Kabir Verma",
+    requestedQuantity: 2,
+    status: "WAITING",
+    queuePosition: 2,
+    createdAt: "2026-12-14T08:29:00",
+    promotedAt: null,
+  },
+  {
+    id: 203,
+    eventId: 1,
+    eventTitle: "React Conf Mumbai 2026",
+    attendeeName: "Siddharth Rao",
+    requestedQuantity: 1,
+    status: "WAITING",
+    queuePosition: 3,
+    createdAt: "2026-12-14T08:45:00",
+    promotedAt: null,
+  },
+];
+
+let nextEventId = 20;
+let nextPromoId = 10;
+
+export function listOrganizerEvents(): EventResponseDto[] {
+  return eventsState.map((ev) => ({ ...ev }));
+}
+
+export function createOrganizerEventRecord(
+  payload: CreateEventRequestDto,
+  organizerName: string,
+): EventResponseDto {
+  nextEventId += 1;
+  const created: EventResponseDto = {
+    id: nextEventId,
+    title: payload.title,
+    description: payload.description || payload.title,
+    category: payload.category,
+    city: payload.city,
+    venue: payload.venue,
+    coverImageUrl: payload.coverImageUrl || "/images/events/tech-conf.svg",
+    eventDate: payload.eventDate,
+    ticketPrice: payload.ticketPrice,
+    totalCapacity: payload.totalCapacity,
+    availableSeats: payload.totalCapacity,
+    status: payload.status || "PUBLISHED",
+    organizerName,
+  };
+  eventsState.unshift(created);
+  return { ...created };
+}
+
+export function updateOrganizerEventRecord(
+  eventId: number,
+  payload: CreateEventRequestDto,
+): EventResponseDto | null {
+  const existing = eventsState.find((ev) => ev.id === eventId);
+  if (!existing) {
+    return null;
+  }
+
+  const booked = Math.max(0, existing.totalCapacity - existing.availableSeats);
+  existing.title = payload.title;
+  existing.description = payload.description || existing.description;
+  existing.category = payload.category;
+  existing.city = payload.city;
+  existing.venue = payload.venue;
+  if (payload.coverImageUrl) {
+    existing.coverImageUrl = payload.coverImageUrl;
+  }
+  existing.eventDate = payload.eventDate;
+  existing.ticketPrice = payload.ticketPrice;
+  existing.totalCapacity = payload.totalCapacity;
+  existing.availableSeats = Math.max(0, payload.totalCapacity - booked);
+  existing.status = payload.status || existing.status;
+
+  return { ...existing };
+}
+
+function toPromoDto(stored: StoredPromo): PromoResponseDto {
+  return {
+    id: stored.id,
+    code: stored.code,
+    discountType: stored.discountType,
+    discountValue: stored.discountValue,
+    minQuantity: stored.minQuantity,
+    maxUses: stored.maxUses,
+    currentUses: stored.currentUses,
+    expiresAt: stored.expiresAt,
+    active: stored.active,
+  };
+}
+
+export function listEventPromosRecord(eventId: number): PromoResponseDto[] {
+  return promosState
+    .filter((p) => p.global || p.eventId === eventId)
+    .map(toPromoDto);
+}
+
+export function createEventPromoRecord(
+  eventId: number,
+  payload: CreatePromoRequestDto,
+): PromoResponseDto | null {
+  const event = eventsState.find((ev) => ev.id === eventId);
+  if (!event) {
+    return null;
+  }
+
+  nextPromoId += 1;
+  const created: StoredPromo = {
+    id: nextPromoId,
+    eventId,
+    global: payload.global,
+    code: payload.code.trim().toUpperCase(),
+    discountType: payload.discountType,
+    discountValue: payload.discountValue,
+    minQuantity: payload.minQuantity,
+    maxUses: payload.maxUses,
+    currentUses: 0,
+    expiresAt: payload.expiresAt,
+    active: true,
+  };
+  promosState.unshift(created);
+  return toPromoDto(created);
+}
+
+export function getOrganizerRosterRecord(
+  eventId: number,
+): RosterResponseDto | null {
+  const event = eventsState.find((ev) => ev.id === eventId);
+  if (!event) {
+    return null;
+  }
+
+  const allBookings = [...bookingsState, ...extraRosterBookings].filter(
+    (b) => b.eventId === eventId && b.status !== "CANCELLED",
+  );
+  const allWaitlist = [...waitlistState, ...extraRosterWaitlist].filter(
+    (w) => w.eventId === eventId && w.status === "WAITING",
+  );
+
+  return {
+    eventId: event.id,
+    eventTitle: event.title,
+    totalCapacity: event.totalCapacity,
+    availableSeats: event.availableSeats,
+    bookings: allBookings.map((b) => ({ ...b })),
+    waitlist: allWaitlist.map((w) => ({ ...w })),
+  };
+}
+
+export function toggleRosterCheckinRecord(
+  eventId: number,
+  bookingId: number,
+): BookingResponseDto | null {
+  const target =
+    bookingsState.find((b) => b.id === bookingId && b.eventId === eventId) ??
+    extraRosterBookings.find(
+      (b) => b.id === bookingId && b.eventId === eventId,
+    );
+
+  if (!target) {
+    return null;
+  }
+
+  target.checkedIn = !target.checkedIn;
+  return { ...target };
+}
+
+export function getOrganizerAnalyticsRecord(): AnalyticsResponseDto {
+  const totalEvents = eventsState.length;
+  let totalTicketsSold = 0;
+  let grossRevenue = 0;
+  let sumFill = 0;
+
+  for (const ev of eventsState) {
+    const sold = Math.max(0, ev.totalCapacity - ev.availableSeats);
+    totalTicketsSold += sold;
+    grossRevenue += sold * ev.ticketPrice;
+    sumFill += ev.totalCapacity > 0 ? sold / ev.totalCapacity : 0;
+  }
+
+  return {
+    totalEvents,
+    totalTicketsSold,
+    grossRevenue,
+    averageFillRate: totalEvents > 0 ? sumFill / totalEvents : 0,
+  };
 }
 

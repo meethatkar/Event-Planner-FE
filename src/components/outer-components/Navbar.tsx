@@ -6,31 +6,39 @@ import { useState } from "react";
 import { BrandMark } from "@/components/outer-components/BrandMark";
 
 interface NavbarProps {
-  activeRoute: "explore" | "dashboard";
+  activeRoute: "explore" | "dashboard" | "organizer";
+  variant?: "attendee" | "organizer";
   userShortName?: string;
   unreadCount: number;
   onNotificationClick?: () => void;
 }
 
-/** Shared 64px sticky attendee navigation bar with mobile drawer toggle. */
+/** Shared 64px sticky navigation bar supporting attendee and organizer variants. */
 export function Navbar({
   activeRoute,
+  variant = "attendee",
   userShortName,
   unreadCount,
   onNotificationClick,
 }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const accountLabel = userShortName ?? "Sign In";
+  const secondaryHref = variant === "organizer" ? "/organizer" : "/dashboard";
+  const secondaryLabel =
+    variant === "organizer" ? "Organizer Console" : "My Tickets";
+  const isSecondaryActive =
+    variant === "organizer"
+      ? activeRoute === "organizer"
+      : activeRoute === "dashboard";
 
   const exploreLinkClasses =
     activeRoute === "explore"
       ? "text-primary bg-primary/5 font-semibold"
       : "text-on-surface-variant hover:text-on-surface hover:bg-background";
 
-  const dashboardLinkClasses =
-    activeRoute === "dashboard"
-      ? "text-primary bg-primary/5 font-semibold"
-      : "text-on-surface-variant hover:text-on-surface hover:bg-background";
+  const secondaryLinkClasses = isSecondaryActive
+    ? "text-primary bg-primary/5 font-semibold"
+    : "text-on-surface-variant hover:text-on-surface hover:bg-background";
 
   const bellButtonClasses =
     "relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[8px] text-on-surface-variant hover:text-on-surface hover:bg-background transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -65,11 +73,11 @@ export function Navbar({
 
         <div className="flex items-center gap-2">
           <Link
-            href="/dashboard"
-            aria-current={activeRoute === "dashboard" ? "page" : undefined}
-            className={`hidden md:inline-flex items-center min-h-[44px] px-3 rounded-[8px] font-body text-body-sm transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dashboardLinkClasses}`}
+            href={secondaryHref}
+            aria-current={isSecondaryActive ? "page" : undefined}
+            className={`hidden md:inline-flex items-center min-h-[44px] px-3 rounded-[8px] font-body text-body-sm transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${secondaryLinkClasses}`}
           >
-            My Tickets
+            {secondaryLabel}
           </Link>
 
           {onNotificationClick ? (
@@ -83,7 +91,7 @@ export function Navbar({
             </button>
           ) : (
             <Link
-              href="/dashboard"
+              href={secondaryHref}
               aria-label={`Notifications, ${unreadCount} unread`}
               className={bellButtonClasses}
             >
@@ -136,16 +144,16 @@ export function Navbar({
           <Link
             href="/"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center min-h-[44px] px-3 rounded-[8px] text-on-surface hover:bg-background font-body text-body-sm"
+            className={`flex items-center min-h-[44px] px-3 rounded-[8px] font-body text-body-sm ${exploreLinkClasses}`}
           >
             Explore Events
           </Link>
           <Link
-            href="/dashboard"
+            href={secondaryHref}
             onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center min-h-[44px] px-3 rounded-[8px] bg-primary/5 text-primary font-body text-body-sm font-semibold"
+            className={`flex items-center min-h-[44px] px-3 rounded-[8px] font-body text-body-sm ${secondaryLinkClasses}`}
           >
-            My Tickets
+            {secondaryLabel}
           </Link>
           <Link
             href="/login"
@@ -159,4 +167,3 @@ export function Navbar({
     </header>
   );
 }
-

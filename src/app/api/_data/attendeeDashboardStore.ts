@@ -4,6 +4,10 @@ import type {
   NotificationItem,
   WaitlistEntry,
 } from "@/types/dashboard";
+import {
+  buildTicketPassDetails,
+  type TicketPassDetails,
+} from "@/types/tickets";
 
 const INITIAL_BOOKINGS: readonly BookingItem[] = [
   {
@@ -161,4 +165,23 @@ export function markAllNotificationsAsRead(): number {
     isUnread: false,
   }));
   return 0;
+}
+
+export function getTicketPassDetails(options: {
+  code?: string | null;
+  bookingId?: string | null;
+  defaultCode: string;
+}): TicketPassDetails {
+  const matchedById = options.bookingId
+    ? bookingsState.find((item) => item.id === options.bookingId)
+    : undefined;
+  const matchedByCode = options.code
+    ? bookingsState.find((item) => item.ticketCode === options.code)
+    : undefined;
+  const fallbackBooking =
+    bookingsState.find((item) => item.ticketCode === options.defaultCode) ??
+    bookingsState[0];
+
+  const booking = matchedById ?? matchedByCode ?? fallbackBooking;
+  return buildTicketPassDetails(booking);
 }

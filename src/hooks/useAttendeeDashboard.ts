@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  cancelAttendeeBooking,
   leaveWaitlistEntry,
   markAllNotificationsRead,
 } from "@/services/dashboardService";
@@ -15,6 +14,10 @@ import type {
   NotificationItem,
   WaitlistEntry,
 } from "@/types/dashboard";
+import {
+  buildTicketPassDetails,
+  type TicketPassDetails,
+} from "@/types/tickets";
 
 const TAB_SKELETON_DELAY_MS = 140;
 
@@ -43,7 +46,6 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
   const [isSwitchingTab, setIsSwitchingTab] = useState(false);
   const [activeQrCode, setActiveQrCode] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BookingItem | null>(null);
-  const [isCancelling, setIsCancelling] = useState(false);
   const [leavingWaitlistId, setLeavingWaitlistId] = useState<string | null>(
     null,
   );
@@ -59,6 +61,8 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
       }
     };
   }, []);
+
+  const attendeeFullName = user?.fullName?.trim() || "Priya Nair";
 
   const attendeeFirstName = useMemo(() => {
     if (!user?.fullName) {
@@ -96,6 +100,26 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     [bookings],
   );
 
+  const activePass = useMemo<TicketPassDetails | null>(() => {
+    if (!activeQrCode) {
+      return null;
+    }
+    const matchingBooking = bookings.find(
+      (booking) => booking.ticketCode === activeQrCode,
+    );
+    if (matchingBooking) {
+      return buildTicketPassDetails(matchingBooking, attendeeFullName);
+    }
+    return null;
+  }, [activeQrCode, bookings, attendeeFullName]);
+
+  const cancelTargetPass = useMemo<TicketPassDetails | null>(() => {
+    if (!cancelTarget) {
+      return null;
+    }
+    return buildTicketPassDetails(cancelTarget, attendeeFullName);
+  }, [cancelTarget, attendeeFullName]);
+
   const isActiveTabEmpty = useMemo(() => {
     if (activeTab === "bookings") {
       return bookings.length === 0;
@@ -131,39 +155,30 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     setCancelTarget(booking);
   }, []);
 
-  const closeCancelModal = useCallback(() => {
-    if (!isCancelling) {
-      setCancelTarget(null);
-    }
-  }, [isCancelling]);
-
-  const confirmCancellation = useCallback(async () => {
-    if (!cancelTarget || cancelTarget.isPastCancellationCutoff) {
+  const openCancelForActivePass = useCallback(() => {
+    if (!activeQrCode) {
       return;
     }
-
-    setIsCancelling(true);
-    setActionError(null);
-    try {
-      const result = await cancelAttendeeBooking(cancelTarget.id);
-      setBookings((current) =>
-        current.map((item) =>
-          item.id === result.bookingId
-            ? { ...item, status: result.status }
-            : item,
-        ),
-      );
-      setCancelTarget(null);
-    } catch (error: unknown) {
-      const message =
-        error instanceof HttpServiceError
-          ? error.message
-          : "Unable to cancel booking. Please try again.";
-      setActionError(message);
-    } finally {
-      setIsCancelling(false);
+    const matchingBooking = bookings.find(
+      (booking) => booking.ticketCode === activeQrCode,
+    );
+    setActiveQrCode(null);
+    if (matchingBooking) {
+      setCancelTarget(matchingBooking);
     }
-  }, [cancelTarget]);
+  }, [activeQrCode, bookings]);
+
+  const closeCancelModal = useCallback(() => {
+    setCancelTarget(null);
+  }, []);
+
+  const markBookingCancelled = useCallback((bookingId: string) => {
+    setBookings((current) =>
+      current.map((item) =>
+        item.id === bookingId ? { ...item, status: "CANCELLED" } : item,
+      ),
+    );
+  }, []);
 
   const leaveWaitlist = useCallback(async (waitlistId: string) => {
     setLeavingWaitlistId(waitlistId);
@@ -221,9 +236,8 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     unreadCount,
     nextInLineWaitlist,
     promotedBooking,
-    activeQrCode,
-    cancelTarget,
-    isCancelling,
+    activePass,
+    cancelTargetPass,
     leavingWaitlistId,
     isMarkingRead,
     actionError,
@@ -231,10 +245,10 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     openQrModal,
     closeQrModal,
     openCancelModal,
+    openCancelForActivePass,
     closeCancelModal,
-    confirmCancellation,
+    markBookingCancelled,
     leaveWaitlist,
     markAllAsRead,
   };
 }
-

@@ -1,60 +1,46 @@
-import Image from "next/image";
 import { Modal } from "@/components/outer-components";
+import {
+  AutoPromotedPassCard,
+  TicketQrCard,
+} from "@/components/tickets";
+import type { TicketPassDetails } from "@/types/tickets";
 
 interface QrTicketModalProps {
-  ticketCode: string | null;
+  pass: TicketPassDetails | null;
   onClose: () => void;
+  onRequestCancel: () => void;
 }
 
-/** Modal showing a venue-scannable QR pass and monospace ticket code. */
-export function QrTicketModal({ ticketCode, onClose }: QrTicketModalProps) {
+/** Modal displaying the synced auto-promoted pass or venue QR ticket card. */
+export function QrTicketModal({
+  pass,
+  onClose,
+  onRequestCancel,
+}: QrTicketModalProps) {
   return (
     <Modal
-      isOpen={ticketCode !== null}
+      isOpen={pass !== null}
       onClose={onClose}
-      titleId="qr-modal-title"
-      maxWidth="sm"
+      titleId="pass-modal-title"
+      maxWidth="md"
+      bare
     >
-      <div className="w-full flex items-center justify-between">
-        <h2
-          id="qr-modal-title"
-          className="font-title text-title-md-mobile sm:text-title-md text-on-surface"
-        >
-          Venue Entry Pass
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close ticket pass"
-          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[8px] text-on-surface-variant hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <Image
-            unoptimized
-            src="/icons/close.svg"
-            alt=""
-            width={20}
-            height={20}
+      {pass &&
+        (pass.isAutoPromoted ? (
+          <AutoPromotedPassCard
+            pass={pass}
+            titleId="pass-modal-title"
+            onClose={onClose}
           />
-        </button>
-      </div>
-
-      <div className="p-4 bg-background border border-outline rounded-md flex flex-col items-center gap-3 w-full text-center">
-        <Image
-          unoptimized
-          src="/icons/qr-sample.svg"
-          alt="Ticket QR Code"
-          width={144}
-          height={144}
-        />
-        <p className="font-mono text-headline-md text-on-surface tracking-wider select-all">
-          {ticketCode}
-        </p>
-      </div>
-
-      <p className="font-label text-label-sm text-on-surface-variant text-center">
-        Present this code to the organizer at the venue gate.
-      </p>
+        ) : (
+          <TicketQrCard
+            pass={pass}
+            titleId="pass-modal-title"
+            showInlineStatus
+            onRequestCancel={onRequestCancel}
+            onClose={onClose}
+          />
+        ))}
     </Modal>
   );
 }
-

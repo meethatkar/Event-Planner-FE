@@ -166,15 +166,15 @@ export function AttendeeDashboardClient({
       </main>
 
       <CancelBookingModal
-        booking={dashboard.cancelTarget}
-        isSubmitting={dashboard.isCancelling}
+        booking={dashboard.cancelTargetPass}
         onClose={dashboard.closeCancelModal}
-        onConfirm={dashboard.confirmCancellation}
+        onCancelled={dashboard.markBookingCancelled}
       />
 
       <QrTicketModal
-        ticketCode={dashboard.activeQrCode}
+        pass={dashboard.activePass}
         onClose={dashboard.closeQrModal}
+        onRequestCancel={dashboard.openCancelForActivePass}
       />
     </div>
   );

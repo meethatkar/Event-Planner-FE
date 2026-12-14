@@ -2,19 +2,21 @@
 
 import { useEffect, type ReactNode } from "react";
 
-type ModalMaxWidth = "sm" | "md";
+type ModalMaxWidth = "sm" | "md" | "lg";
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   titleId: string;
   maxWidth?: ModalMaxWidth;
+  bare?: boolean;
   children: ReactNode;
 }
 
 const WIDTH_CLASSES: Record<ModalMaxWidth, string> = {
   sm: "max-w-sm",
   md: "max-w-md",
+  lg: "max-w-lg",
 };
 
 /** Accessible backdrop modal supporting Escape key and backdrop dismissal. */
@@ -23,6 +25,7 @@ export function Modal({
   onClose,
   titleId,
   maxWidth = "md",
+  bare = false,
   children,
 }: ModalProps) {
   useEffect(() => {
@@ -44,6 +47,10 @@ export function Modal({
     return null;
   }
 
+  const containerStyle = bare
+    ? "w-full max-h-[90vh] overflow-y-auto"
+    : "bg-surface border border-outline rounded-lg w-full p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto";
+
   return (
     <div
       role="dialog"
@@ -56,12 +63,9 @@ export function Modal({
       }}
       className="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-4"
     >
-      <div
-        className={`bg-surface border border-outline rounded-lg w-full p-6 flex flex-col gap-4 ${WIDTH_CLASSES[maxWidth]}`}
-      >
+      <div className={`${containerStyle} ${WIDTH_CLASSES[maxWidth]}`}>
         {children}
       </div>
     </div>
   );
 }
-

@@ -5,6 +5,7 @@ import type {
   LeaveWaitlistResponse,
   MarkNotificationsReadResponse,
 } from "@/types/dashboard";
+import type { CancelBookingPayload } from "@/types/tickets";
 
 export async function fetchAttendeeDashboard(): Promise<AttendeeDashboardData> {
   return getJson<AttendeeDashboardData>("/api/dashboard");
@@ -12,9 +13,11 @@ export async function fetchAttendeeDashboard(): Promise<AttendeeDashboardData> {
 
 export async function cancelAttendeeBooking(
   bookingId: string,
+  payload?: CancelBookingPayload,
 ): Promise<CancelBookingResponse> {
-  return postJson<undefined, CancelBookingResponse>(
+  return postJson<CancelBookingPayload, CancelBookingResponse>(
     `/api/dashboard/bookings/${encodeURIComponent(bookingId)}/cancel`,
+    payload,
   );
 }
 

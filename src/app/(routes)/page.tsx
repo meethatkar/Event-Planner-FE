@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/outer-components/BrandMark";
+import { BrandMark } from "@/components/outer-components";
 
 export default function HomePage() {
   return (

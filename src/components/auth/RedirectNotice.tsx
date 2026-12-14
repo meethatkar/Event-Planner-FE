@@ -1,4 +1,4 @@
-import { AlertBanner } from "@/components/outer-components/AlertBanner";
+import { AlertBanner } from "@/components/outer-components";
 
 interface RedirectNoticeProps {
   actionLabel: string;

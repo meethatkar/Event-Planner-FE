@@ -1,9 +1,11 @@
 "use client";
 
-import { AlertBanner } from "@/components/outer-components/AlertBanner";
-import { Button } from "@/components/outer-components/Button";
-import { InputField } from "@/components/outer-components/InputField";
-import { PasswordField } from "@/components/outer-components/PasswordField";
+import {
+  AlertBanner,
+  Button,
+  InputField,
+  PasswordField,
+} from "@/components/outer-components";
 import { RedirectNotice } from "@/components/auth/RedirectNotice";
 import { useLoginForm } from "@/hooks/useLoginForm";
 

@@ -15,13 +15,21 @@ export async function parseJsonBody(
   }
 }
 
-export function badRequestResponse(
+export function errorResponse(
   error: string,
+  status: number,
   fieldErrors?: Record<string, string>,
 ): NextResponse<ApiErrorPayload> {
   return NextResponse.json(
     fieldErrors ? { error, fieldErrors } : { error },
-    { status: 400 },
+    { status },
   );
+}
+
+export function badRequestResponse(
+  error: string,
+  fieldErrors?: Record<string, string>,
+): NextResponse<ApiErrorPayload> {
+  return errorResponse(error, 400, fieldErrors);
 }
 

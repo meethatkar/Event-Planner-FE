@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthFooterLink } from "@/components/auth/AuthFooterLink";
-import { RegisterForm } from "@/components/auth/RegisterForm";
-import { AuthCardShell } from "@/components/outer-components/AuthCardShell";
+import { AuthFooterLink, RegisterForm } from "@/components/auth";
+import { AuthCardShell } from "@/components/outer-components";
 import { extractSafeRedirectParam } from "@/types/auth";
 
 export const metadata: Metadata = {

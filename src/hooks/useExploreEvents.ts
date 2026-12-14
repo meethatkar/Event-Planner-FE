@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchEventsCatalog } from "@/services/eventsService";
 import { useAuthStore } from "@/store/authStore";
@@ -18,15 +19,22 @@ const DEFAULT_FILTERS: EventSearchParams = {
   category: "All",
   city: "All",
   openOnly: false,
-  sort: "soonest",
+  sort: "eventDate",
   page: 1,
 };
 
-export function useExploreEvents(initialData: EventDiscoveryResponse) {
-  const { user } = useAuthStore();
+const EMPTY_RESPONSE: EventDiscoveryResponse = {
+  items: [],
+  totalFiltered: 0,
+  page: 1,
+  totalPages: 1,
+};
+
+export function useExploreEvents() {
+  const { user, clearSession } = useAuthStore();
   const [filters, setFilters] = useState<EventSearchParams>(DEFAULT_FILTERS);
-  const [data, setData] = useState<EventDiscoveryResponse>(initialData);
-  const [isLoading, setIsLoading] = useState(false);
+  const [data, setData] = useState<EventDiscoveryResponse>(EMPTY_RESPONSE);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,50 +51,66 @@ export function useExploreEvents(initialData: EventDiscoveryResponse) {
     }
   }, []);
 
-  useEffect(() => {
-    return () => cancelPendingOperations();
-  }, [cancelPendingOperations]);
+  const executeFetch = useCallback(async (nextFilters: EventSearchParams) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
-  const executeFetch = useCallback(
-    async (nextFilters: EventSearchParams) => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const result = await fetchEventsCatalog(nextFilters, controller.signal);
+      if (!controller.signal.aborted) {
+        setData(result);
       }
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
+    } catch (err: unknown) {
+      if (axios.isCancel(err)) {
+        return;
+      }
+      const message =
+        err instanceof HttpServiceError
+          ? err.message
+          : "Unable to load events. Please ensure the backend server is running.";
+      setError(message);
+    } finally {
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        abortControllerRef.current = null;
+      }
+    }
+  }, []);
 
-      setIsLoading(true);
-      setError(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
-      try {
-        const result = await fetchEventsCatalog(
-          nextFilters,
-          controller.signal,
-        );
+    fetchEventsCatalog(DEFAULT_FILTERS, controller.signal)
+      .then((result) => {
         if (!controller.signal.aborted) {
           setData(result);
         }
-      } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        if (err instanceof Error && err.name === "AbortError") {
+      })
+      .catch((err: unknown) => {
+        if (axios.isCancel(err)) {
           return;
         }
         const message =
           err instanceof HttpServiceError
             ? err.message
-            : "Unable to load events. Please try again.";
+            : "Unable to load events. Please ensure the backend server is running.";
         setError(message);
-      } finally {
-        if (abortControllerRef.current === controller) {
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
           setIsLoading(false);
-          abortControllerRef.current = null;
         }
-      }
-    },
-    [],
-  );
+      });
+
+    return () => cancelPendingOperations();
+  }, [cancelPendingOperations]);
 
   const applyImmediateFilters = useCallback(
     (updater: (current: EventSearchParams) => EventSearchParams) => {
@@ -179,11 +203,14 @@ export function useExploreEvents(initialData: EventDiscoveryResponse) {
   }, [applyImmediateFilters]);
 
   const resultsSummaryText = useMemo(() => {
+    if (isLoading) {
+      return "Loading events...";
+    }
     if (data.totalFiltered === 0) {
       return "0 events found";
     }
     return `Showing ${data.items.length} of ${data.totalFiltered} events`;
-  }, [data.items.length, data.totalFiltered]);
+  }, [isLoading, data.items.length, data.totalFiltered]);
 
   const userShortName = useMemo(() => {
     if (!user?.fullName) {
@@ -203,6 +230,7 @@ export function useExploreEvents(initialData: EventDiscoveryResponse) {
     error,
     resultsSummaryText,
     userShortName,
+    signOut: clearSession,
     updateQuery,
     clearSearch,
     selectCategory,
@@ -213,4 +241,3 @@ export function useExploreEvents(initialData: EventDiscoveryResponse) {
     resetFilters,
   };
 }
-

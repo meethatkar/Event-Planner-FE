@@ -45,10 +45,7 @@ export function useCancelBookingForm(
       setIsSubmitting(true);
 
       try {
-        await cancelAttendeeBooking(bookingId, {
-          reason,
-          notes: notes.trim() || undefined,
-        });
+        await cancelAttendeeBooking(bookingId);
         setIsCancelled(true);
         setSuccessMessage(
           "Booking cancelled. Seat released and waitlist #1 has been auto-promoted.",
@@ -64,7 +61,7 @@ export function useCancelBookingForm(
         setIsSubmitting(false);
       }
     },
-    [bookingId, isCancelled, isPastCancellationCutoff, reason, notes, onCancelled],
+    [bookingId, isCancelled, isPastCancellationCutoff, reason, onCancelled],
   );
 
   return {

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTicketPassDetails } from "@/app/api/_data/attendeeDashboardStore";
 import { AutoPromotedPassView } from "@/components/tickets";
 
 export const metadata: Metadata = {
@@ -15,24 +14,17 @@ interface ShowPassPageProps {
 
 async function ShowPassContent({ searchParams }: ShowPassPageProps) {
   const params = await searchParams;
-  const code = Array.isArray(params.code) ? params.code[0] : params.code;
-  const pass = getTicketPassDetails({
-    code,
-    defaultCode: "EVT-2026-4C9B1",
-  });
+  const code = Array.isArray(params.code)
+    ? (params.code[0] ?? null)
+    : (params.code ?? null);
 
-  return <AutoPromotedPassView pass={pass} />;
+  return <AutoPromotedPassView code={code} />;
 }
 
 export default function ShowPassPage({ searchParams }: ShowPassPageProps) {
-  const fallbackPass = getTicketPassDetails({
-    defaultCode: "EVT-2026-4C9B1",
-  });
-
   return (
-    <Suspense fallback={<AutoPromotedPassView pass={fallbackPass} />}>
+    <Suspense fallback={<AutoPromotedPassView code={null} />}>
       <ShowPassContent searchParams={searchParams} />
     </Suspense>
   );
 }
-

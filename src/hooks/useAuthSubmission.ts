@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { HttpServiceError } from "@/types/api";
-import type { AuthSessionResponse, FieldErrors } from "@/types/auth";
+import type { AuthSession, FieldErrors } from "@/types/auth";
 
 export function useAuthSubmission<TField extends string>() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,8 +28,8 @@ export function useAuthSubmission<TField extends string>() {
 
   const execute = useCallback(
     async (
-      runRequest: () => Promise<AuthSessionResponse>,
-      onAuthenticated: (session: AuthSessionResponse) => void,
+      runRequest: () => Promise<AuthSession>,
+      onAuthenticated: (session: AuthSession) => void,
     ) => {
       setIsSubmitting(true);
       setStatusMessage(null);
@@ -64,4 +64,3 @@ export function useAuthSubmission<TField extends string>() {
     execute,
   };
 }
-

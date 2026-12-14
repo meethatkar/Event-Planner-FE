@@ -16,6 +16,7 @@ interface EventCheckoutPanelProps {
   discountInr: number;
   finalTotalInr: number;
   isSubmitting: boolean;
+  isPreviewingPrice: boolean;
   submitStepText: string | null;
   hasConflict: boolean;
   checkoutError: string | null;
@@ -41,6 +42,7 @@ export function EventCheckoutPanel({
   discountInr,
   finalTotalInr,
   isSubmitting,
+  isPreviewingPrice,
   submitStepText,
   hasConflict,
   checkoutError,
@@ -52,13 +54,13 @@ export function EventCheckoutPanel({
   onSubmitConflictWaitlist,
 }: EventCheckoutPanelProps) {
   const scarcityLabel = isSoldOut
-    ? `Waitlist · #${event.nextWaitlistPosition} in line`
+    ? "Waitlist Open"
     : availableSeats <= 5
       ? `Only ${availableSeats} ${availableSeats === 1 ? "seat" : "seats"} remaining`
       : `${availableSeats} seats available`;
 
   const primaryCtaLabel = isSoldOut
-    ? `Join Waitlist · #${event.nextWaitlistPosition} in line`
+    ? "Join Waitlist"
     : `Book Now · ${formatInr(finalTotalInr)}`;
 
   return (
@@ -116,7 +118,7 @@ export function EventCheckoutPanel({
               onClick={onSubmitConflictWaitlist}
               className="text-body-sm"
             >
-              Join Waitlist (#{event.nextWaitlistPosition} in line)
+              Join FIFO Waitlist
             </Button>
           </div>
         )}
@@ -192,6 +194,7 @@ export function EventCheckoutPanel({
                 <Button
                   variant="outline"
                   size="md"
+                  isLoading={isPreviewingPrice}
                   disabled={isSubmitting}
                   onClick={onApplyPromo}
                   className="font-medium"

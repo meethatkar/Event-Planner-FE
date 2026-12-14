@@ -3,6 +3,7 @@ import type { NotificationItem, NotificationKind } from "@/types/dashboard";
 
 interface NotificationRowProps {
   notification: NotificationItem;
+  onMarkRead?: (notificationId: string) => void;
 }
 
 interface NotificationStyle {
@@ -30,7 +31,10 @@ const NOTIFICATION_STYLES: Record<NotificationKind, NotificationStyle> = {
 };
 
 /** Pure presentational notification item with unread indicator and kind styling. */
-export function NotificationRow({ notification }: NotificationRowProps) {
+export function NotificationRow({
+  notification,
+  onMarkRead,
+}: NotificationRowProps) {
   const style = NOTIFICATION_STYLES[notification.kind];
   const borderClass = notification.isUnread
     ? style.unreadBorderClass
@@ -38,7 +42,14 @@ export function NotificationRow({ notification }: NotificationRowProps) {
 
   return (
     <article
-      className={`bg-surface border ${borderClass} rounded-md p-4 flex items-start justify-between gap-4`}
+      onClick={
+        notification.isUnread && onMarkRead
+          ? () => onMarkRead(notification.id)
+          : undefined
+      }
+      className={`bg-surface border ${borderClass} rounded-md p-4 flex items-start justify-between gap-4 ${
+        notification.isUnread && onMarkRead ? "cursor-pointer hover:bg-background/40" : ""
+      }`.trim()}
     >
       <div className="flex items-start gap-3">
         <span

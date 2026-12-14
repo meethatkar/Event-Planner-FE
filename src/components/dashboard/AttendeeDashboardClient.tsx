@@ -12,19 +12,16 @@ import {
   QrTicketModal,
   WaitlistCard,
 } from "@/components/dashboard";
-import { AlertBanner, EmptyState, Navbar } from "@/components/outer-components";
+import {
+  AlertBanner,
+  EmptyState,
+  Navbar,
+} from "@/components/outer-components";
 import { useAttendeeDashboard } from "@/hooks/useAttendeeDashboard";
-import type { AttendeeDashboardData } from "@/types/dashboard";
-
-interface AttendeeDashboardClientProps {
-  initialData: AttendeeDashboardData;
-}
 
 /** Client boundary rendering the interactive attendee dashboard shell. */
-export function AttendeeDashboardClient({
-  initialData,
-}: AttendeeDashboardClientProps) {
-  const dashboard = useAttendeeDashboard(initialData);
+export function AttendeeDashboardClient() {
+  const dashboard = useAttendeeDashboard();
   const unreadLabel =
     dashboard.unreadCount === 1
       ? "1 unread notification"
@@ -85,7 +82,7 @@ export function AttendeeDashboardClient({
           <AlertBanner variant="error">{dashboard.actionError}</AlertBanner>
         )}
 
-        {dashboard.isSwitchingTab ? (
+        {dashboard.isLoadingDashboard || dashboard.isSwitchingTab ? (
           <DashboardSkeleton />
         ) : dashboard.isActiveTabEmpty ? (
           <EmptyState
@@ -158,6 +155,7 @@ export function AttendeeDashboardClient({
                 <NotificationRow
                   key={notification.id}
                   notification={notification}
+                  onMarkRead={dashboard.markOneAsRead}
                 />
               ))}
             </div>
@@ -179,4 +177,3 @@ export function AttendeeDashboardClient({
     </div>
   );
 }
-

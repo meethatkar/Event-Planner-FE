@@ -28,8 +28,8 @@ const CITY_OPTIONS: readonly SelectOption[] = EVENT_CITIES.map((city) => ({
 }));
 
 const SORT_OPTIONS: readonly SelectOption[] = [
-  { value: "soonest", label: "Sort: Soonest" },
-  { value: "price-asc", label: "Sort: Price Low–High" },
+  { value: "eventDate", label: "Sort: Soonest" },
+  { value: "ticketPrice", label: "Sort: Price Low–High" },
 ];
 
 /** Pure presentational search bar, category chips, city/sort selects, and open-only toggle. */

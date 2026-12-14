@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTicketPassDetails } from "@/app/api/_data/attendeeDashboardStore";
 import { CancelBookingForm } from "@/components/tickets";
 
 export const metadata: Metadata = {
@@ -18,27 +17,18 @@ async function CancelBookingContent({
 }: CancelBookingPageProps) {
   const params = await searchParams;
   const bookingId = Array.isArray(params.bookingId)
-    ? params.bookingId[0]
-    : params.bookingId;
-  const booking = getTicketPassDetails({
-    bookingId,
-    defaultCode: "EVT-2026-8F4A2",
-  });
+    ? (params.bookingId[0] ?? null)
+    : (params.bookingId ?? null);
 
-  return <CancelBookingForm booking={booking} />;
+  return <CancelBookingForm bookingId={bookingId} />;
 }
 
 export default function CancelBookingPage({
   searchParams,
 }: CancelBookingPageProps) {
-  const fallbackBooking = getTicketPassDetails({
-    defaultCode: "EVT-2026-8F4A2",
-  });
-
   return (
-    <Suspense fallback={<CancelBookingForm booking={fallbackBooking} />}>
+    <Suspense fallback={<CancelBookingForm bookingId={null} />}>
       <CancelBookingContent searchParams={searchParams} />
     </Suspense>
   );
 }
-

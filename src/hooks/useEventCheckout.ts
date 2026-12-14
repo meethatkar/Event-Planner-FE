@@ -1,14 +1,17 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   bookEventTickets,
+  fetchEventById,
   joinEventWaitlistQueue,
+  previewBookingPrice,
 } from "@/services/eventsService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
-  evaluatePromoCode,
   getEventAvailabilityDisplay,
   MAX_TICKETS_PER_BOOKING,
   type CheckoutConfirmation,
@@ -17,16 +20,25 @@ import {
 
 const STEP_DELAY_MS = 350;
 
-export function useEventCheckout(event: EventDetail) {
-  const { user } = useAuthStore();
-  const [availableSeats, setAvailableSeats] = useState(event.availableSeats);
+export function useEventCheckout(eventId: string) {
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuthStore();
+
+  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [isLoadingEvent, setIsLoadingEvent] = useState(true);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [availableSeats, setAvailableSeats] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [promoInput, setPromoInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+  const [discountInr, setDiscountInr] = useState(0);
   const [promoFeedback, setPromoFeedback] = useState<{
     isValid: boolean;
     message: string;
   } | null>(null);
+  const [isPreviewingPrice, setIsPreviewingPrice] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStepText, setSubmitStepText] = useState<string | null>(null);
@@ -43,70 +55,160 @@ export function useEventCheckout(event: EventDetail) {
   }, []);
 
   useEffect(() => {
-    return () => clearStepTimers();
-  }, [clearStepTimers]);
+    const controller = new AbortController();
+
+    fetchEventById(eventId, controller.signal)
+      .then((loaded) => {
+        setEvent(loaded);
+        setAvailableSeats(loaded.availableSeats);
+        setIsNotFound(false);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        if (axios.isCancel(err)) {
+          return;
+        }
+        if (err instanceof HttpServiceError && err.status === 404) {
+          setIsNotFound(true);
+        } else if (err instanceof HttpServiceError) {
+          setLoadError(err.message);
+        } else {
+          setLoadError("Unable to load event details.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingEvent(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+      clearStepTimers();
+    };
+  }, [eventId, clearStepTimers]);
 
   const isSoldOut = availableSeats === 0;
   const maxQuantity = isSoldOut
     ? MAX_TICKETS_PER_BOOKING
     : Math.min(MAX_TICKETS_PER_BOOKING, availableSeats);
 
-  const subtotalInr = quantity * event.priceInr;
-
-  const discountInr = useMemo(() => {
-    if (!appliedPromoCode || isSoldOut) {
-      return 0;
-    }
-    const evaluated = evaluatePromoCode(appliedPromoCode, subtotalInr);
-    return evaluated.valid ? evaluated.discountInr : 0;
-  }, [appliedPromoCode, isSoldOut, subtotalInr]);
-
+  const subtotalInr = event ? quantity * event.priceInr : 0;
   const finalTotalInr = Math.max(0, subtotalInr - discountInr);
 
   const availability = useMemo(
     () =>
       getEventAvailabilityDisplay({
-        ...event,
+        totalCapacity: event?.totalCapacity ?? 0,
         availableSeats,
       }),
-    [event, availableSeats],
+    [event?.totalCapacity, availableSeats],
+  );
+
+  const syncPricePreview = useCallback(
+    async (nextQty: number, promoCode: string | null) => {
+      if (!isAuthenticated || !event || isSoldOut) {
+        return;
+      }
+      setIsPreviewingPrice(true);
+      try {
+        const preview = await previewBookingPrice(
+          event.id,
+          nextQty,
+          promoCode,
+        );
+        setDiscountInr(preview.promoApplied ? preview.discountAmountInr : 0);
+        if (promoCode) {
+          setAppliedPromoCode(preview.promoApplied ? promoCode : null);
+          setPromoFeedback({
+            isValid: preview.promoApplied,
+            message: preview.message,
+          });
+        }
+      } catch (err: unknown) {
+        if (promoCode) {
+          setAppliedPromoCode(null);
+          setDiscountInr(0);
+          setPromoFeedback({
+            isValid: false,
+            message:
+              err instanceof HttpServiceError
+                ? err.message
+                : "Unable to validate promo code.",
+          });
+        }
+      } finally {
+        setIsPreviewingPrice(false);
+      }
+    },
+    [isAuthenticated, event, isSoldOut],
   );
 
   const incrementQuantity = useCallback(() => {
-    setQuantity((current) => (current < maxQuantity ? current + 1 : current));
-  }, [maxQuantity]);
+    setQuantity((current) => {
+      if (current >= maxQuantity) {
+        return current;
+      }
+      const next = current + 1;
+      void syncPricePreview(next, appliedPromoCode);
+      return next;
+    });
+  }, [maxQuantity, syncPricePreview, appliedPromoCode]);
 
   const decrementQuantity = useCallback(() => {
-    setQuantity((current) => (current > 1 ? current - 1 : current));
-  }, []);
+    setQuantity((current) => {
+      if (current <= 1) {
+        return current;
+      }
+      const next = current - 1;
+      void syncPricePreview(next, appliedPromoCode);
+      return next;
+    });
+  }, [syncPricePreview, appliedPromoCode]);
 
   const updatePromoInput = useCallback((value: string) => {
     setPromoInput(value);
   }, []);
 
-  const applyPromo = useCallback(() => {
+  const applyPromo = useCallback(async () => {
     const normalized = promoInput.trim().toUpperCase();
     setPromoInput(normalized);
 
-    const evaluation = evaluatePromoCode(normalized, subtotalInr);
-    if (evaluation.valid) {
-      setAppliedPromoCode(evaluation.code);
-      setPromoFeedback({
-        isValid: true,
-        message: `Code ${evaluation.code} applied (${evaluation.label}).`,
-      });
-    } else {
+    if (!normalized) {
       setAppliedPromoCode(null);
+      setDiscountInr(0);
       setPromoFeedback({
         isValid: false,
-        message: evaluation.message,
+        message: "Enter a promo code to apply.",
       });
+      return;
     }
-  }, [promoInput, subtotalInr]);
+
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent(`/events/${eventId}`)}`);
+      return;
+    }
+
+    await syncPricePreview(quantity, normalized);
+  }, [
+    promoInput,
+    isAuthenticated,
+    router,
+    eventId,
+    syncPricePreview,
+    quantity,
+  ]);
 
   const runCheckout = useCallback(
     async (mode: "BOOK" | "WAITLIST") => {
-      if (isSubmitting) {
+      if (!event || isSubmitting) {
+        return;
+      }
+
+      if (!isAuthenticated) {
+        router.push(
+          `/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`,
+        );
         return;
       }
 
@@ -147,15 +249,35 @@ export function useEventCheckout(event: EventDetail) {
 
         const result =
           mode === "WAITLIST"
-            ? await joinEventWaitlistQueue(event.id, { quantity })
-            : await bookEventTickets(event.id, {
-                quantity,
-                promoCode: appliedPromoCode,
-              });
+            ? await joinEventWaitlistQueue(
+                event.id,
+                { quantity },
+                {
+                  eventTitle: event.title,
+                  fullDateRangeLabel: event.fullDateRangeLabel,
+                  fullVenueAddress: event.fullVenueAddress,
+                },
+              )
+            : await bookEventTickets(
+                event.id,
+                { quantity, promoCode: appliedPromoCode },
+                {
+                  fullDateRangeLabel: event.fullDateRangeLabel,
+                  fullVenueAddress: event.fullVenueAddress,
+                },
+              );
 
-        setAvailableSeats(result.updatedAvailableSeats);
+        if (result.mode === "BOOKED") {
+          setAvailableSeats((prev) => Math.max(0, prev - result.quantity));
+        }
         setConfirmation(result);
       } catch (err: unknown) {
+        if (err instanceof HttpServiceError && err.status === 401) {
+          router.push(
+            `/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`,
+          );
+          return;
+        }
         if (err instanceof HttpServiceError && err.status === 409) {
           setHasConflict(true);
           setAvailableSeats(0);
@@ -173,9 +295,11 @@ export function useEventCheckout(event: EventDetail) {
       }
     },
     [
+      event,
       isSubmitting,
+      isAuthenticated,
+      router,
       clearStepTimers,
-      event.id,
       quantity,
       appliedPromoCode,
     ],
@@ -201,6 +325,10 @@ export function useEventCheckout(event: EventDetail) {
   }, [user]);
 
   return {
+    event,
+    isLoadingEvent,
+    isNotFound,
+    loadError,
     availableSeats,
     isSoldOut,
     quantity,
@@ -208,6 +336,7 @@ export function useEventCheckout(event: EventDetail) {
     promoInput,
     appliedPromoCode,
     promoFeedback,
+    isPreviewingPrice,
     subtotalInr,
     discountInr,
     finalTotalInr,
@@ -226,4 +355,3 @@ export function useEventCheckout(event: EventDetail) {
     submitConflictWaitlist,
   };
 }
-

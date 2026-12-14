@@ -1,14 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  fetchAttendeeDashboard,
   leaveWaitlistEntry,
   markAllNotificationsRead,
+  markNotificationAsRead,
 } from "@/services/dashboardService";
 import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import type {
-  AttendeeDashboardData,
   BookingItem,
   DashboardTab,
   NotificationItem,
@@ -32,16 +34,15 @@ function formatShortName(fullName: string): string {
   return `${parts[0]} ${parts[1][0]}.`;
 }
 
-export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
-  const { user } = useAuthStore();
-  const [bookings, setBookings] = useState<BookingItem[]>(initialData.bookings);
-  const [waitlists, setWaitlists] = useState<WaitlistEntry[]>(
-    initialData.waitlists,
-  );
-  const [notifications, setNotifications] = useState<NotificationItem[]>(
-    initialData.notifications,
-  );
+export function useAttendeeDashboard() {
+  const router = useRouter();
+  const { user, isAuthenticated, isHydrated, clearSession } = useAuthStore();
 
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [waitlists, setWaitlists] = useState<WaitlistEntry[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const [isLoadingDashboard, setIsLoadingDashboard] = useState(true);
   const [activeTab, setActiveTab] = useState<DashboardTab>("bookings");
   const [isSwitchingTab, setIsSwitchingTab] = useState(false);
   const [activeQrCode, setActiveQrCode] = useState<string | null>(null);
@@ -62,21 +63,78 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     };
   }, []);
 
-  const attendeeFullName = user?.fullName?.trim() || "Priya Nair";
+  const attendeeFullName = user?.fullName?.trim() || "Attendee";
 
   const attendeeFirstName = useMemo(() => {
     if (!user?.fullName) {
-      return initialData.attendeeFirstName;
+      return "there";
     }
-    return user.fullName.trim().split(/\s+/)[0] || initialData.attendeeFirstName;
-  }, [user, initialData.attendeeFirstName]);
+    return user.fullName.trim().split(/\s+/)[0] || "there";
+  }, [user]);
 
   const attendeeShortName = useMemo(() => {
     if (!user?.fullName) {
-      return initialData.attendeeShortName;
+      return undefined;
     }
     return formatShortName(user.fullName);
-  }, [user, initialData.attendeeShortName]);
+  }, [user]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+    if (!isAuthenticated) {
+      router.replace("/login?redirect=/dashboard");
+      return;
+    }
+
+    let isCancelled = false;
+
+    fetchAttendeeDashboard(
+      attendeeFirstName,
+      attendeeShortName ?? attendeeFirstName,
+    )
+      .then((data) => {
+        if (isCancelled) {
+          return;
+        }
+        setBookings(data.bookings);
+        setWaitlists(data.waitlists);
+        setNotifications(data.notifications);
+        setActionError(null);
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) {
+          return;
+        }
+        if (error instanceof HttpServiceError && error.status === 401) {
+          clearSession();
+          router.replace("/login?redirect=/dashboard");
+          return;
+        }
+        const message =
+          error instanceof HttpServiceError
+            ? error.message
+            : "Unable to load your dashboard. Please ensure the backend is running.";
+        setActionError(message);
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingDashboard(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    isHydrated,
+    isAuthenticated,
+    attendeeFirstName,
+    attendeeShortName,
+    clearSession,
+    router,
+  ]);
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => item.isUnread).length,
@@ -199,15 +257,35 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     }
   }, []);
 
+  const markOneAsRead = useCallback(async (notificationId: string) => {
+    try {
+      await markNotificationAsRead(notificationId);
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notificationId ? { ...item, isUnread: false } : item,
+        ),
+      );
+    } catch (error: unknown) {
+      const message =
+        error instanceof HttpServiceError
+          ? error.message
+          : "Unable to mark notification as read.";
+      setActionError(message);
+    }
+  }, []);
+
   const markAllAsRead = useCallback(async () => {
-    if (unreadCount === 0) {
+    const unreadIds = notifications
+      .filter((item) => item.isUnread)
+      .map((item) => item.id);
+    if (unreadIds.length === 0) {
       return;
     }
 
     setIsMarkingRead(true);
     setActionError(null);
     try {
-      await markAllNotificationsRead();
+      await markAllNotificationsRead(unreadIds);
       setNotifications((current) =>
         current.map((item) => ({ ...item, isUnread: false })),
       );
@@ -220,11 +298,12 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     } finally {
       setIsMarkingRead(false);
     }
-  }, [unreadCount]);
+  }, [notifications]);
 
   return {
     attendeeFirstName,
     attendeeShortName,
+    isLoadingDashboard,
     activeTab,
     isSwitchingTab,
     isActiveTabEmpty,
@@ -249,6 +328,7 @@ export function useAttendeeDashboard(initialData: AttendeeDashboardData) {
     closeCancelModal,
     markBookingCancelled,
     leaveWaitlist,
+    markOneAsRead,
     markAllAsRead,
   };
 }

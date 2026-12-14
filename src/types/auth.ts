@@ -7,6 +7,14 @@ export interface AuthUser {
   role: UserRole;
 }
 
+export interface AuthResponseDto {
+  token: string;
+  userId: number;
+  fullName: string;
+  email: string;
+  role: UserRole;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -21,7 +29,20 @@ export interface RegisterPayload {
   redirectPath?: string | null;
 }
 
-export interface AuthSessionResponse {
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequestDto {
+  fullName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+}
+
+export interface AuthSession {
+  token: string;
   user: AuthUser;
   redirectTo: string;
   message: string;
@@ -65,6 +86,14 @@ export function extractSafeRedirectParam(
     return null;
   }
   return resolveSafeRedirectPath(raw, "") || null;
+}
+
+export function resolvePostAuthDestination(
+  role: UserRole,
+  redirectPath?: string | null,
+): string {
+  const fallback = role === "ORGANIZER" ? "/organizer" : "/dashboard";
+  return resolveSafeRedirectPath(redirectPath, fallback);
 }
 
 export function validateEmailAndPassword(

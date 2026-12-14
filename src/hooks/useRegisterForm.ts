@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { useAuthSubmission } from "@/hooks/useAuthSubmission";
 import { registerUser } from "@/services/authService";
@@ -12,6 +13,7 @@ import {
 } from "@/types/auth";
 
 export function useRegisterForm(redirectPath: string | null) {
+  const router = useRouter();
   const { authenticate } = useAuthStore();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -89,11 +91,21 @@ export function useRegisterForm(redirectPath: string | null) {
             redirectPath,
           }),
         (session) => {
-          authenticate(session.user);
+          authenticate(session.user, session.token);
+          router.push(session.redirectTo);
         },
       );
     },
-    [fullName, email, password, role, redirectPath, submission, authenticate],
+    [
+      fullName,
+      email,
+      password,
+      role,
+      redirectPath,
+      submission,
+      authenticate,
+      router,
+    ],
   );
 
   return {
@@ -114,4 +126,3 @@ export function useRegisterForm(redirectPath: string | null) {
     submit,
   };
 }
-

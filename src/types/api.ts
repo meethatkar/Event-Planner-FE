@@ -1,5 +1,8 @@
-export interface ApiErrorPayload {
-  error: string;
+export interface BackendErrorResponse {
+  status?: number;
+  error?: string;
+  message?: string;
+  timestamp?: string;
   fieldErrors?: Record<string, string>;
 }
 
@@ -18,4 +21,3 @@ export class HttpServiceError extends Error {
     this.fieldErrors = fieldErrors;
   }
 }
-

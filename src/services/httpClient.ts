@@ -1,51 +1,104 @@
-import { HttpServiceError, type ApiErrorPayload } from "@/types/api";
+import axios, { type AxiosRequestConfig } from "axios";
+import { getStoredToken } from "@/services/tokenStorage";
+import { HttpServiceError, type BackendErrorResponse } from "@/types/api";
 
-function isApiErrorPayload(value: unknown): value is ApiErrorPayload {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "error" in value &&
-    typeof (value as ApiErrorPayload).error === "string"
-  );
-}
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8080";
 
-async function requestJson<TResponse>(
-  url: string,
-  init: RequestInit,
-): Promise<TResponse> {
-  const response = await fetch(url, init);
-  const data: unknown = await response.json().catch(() => null);
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
-  if (!response.ok) {
-    const message = isApiErrorPayload(data)
-      ? data.error
-      : "Request failed. Please try again.";
-    const fieldErrors = isApiErrorPayload(data) ? data.fieldErrors : undefined;
-    throw new HttpServiceError(message, response.status, fieldErrors);
+apiClient.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+function handleAxiosError(error: unknown): never {
+  if (axios.isCancel(error)) {
+    throw error;
   }
 
-  return data as TResponse;
+  if (axios.isAxiosError<BackendErrorResponse>(error)) {
+    const status = error.response?.status ?? 500;
+    const data = error.response?.data;
+    const message =
+      data?.message ||
+      data?.error ||
+      (status === 401
+        ? "Please sign in to continue."
+        : "Request failed. Please try again.");
+    const fieldErrors = data?.fieldErrors ?? {};
+    throw new HttpServiceError(message, status, fieldErrors);
+  }
+
+  throw new HttpServiceError("Unable to reach server. Please try again.", 500);
 }
 
 export async function getJson<TResponse>(
   url: string,
-  signal?: AbortSignal,
+  config?: AxiosRequestConfig,
 ): Promise<TResponse> {
-  return requestJson<TResponse>(url, { method: "GET", signal });
+  try {
+    const response = await apiClient.get<TResponse>(url, config);
+    return response.data;
+  } catch (error: unknown) {
+    handleAxiosError(error);
+  }
 }
 
 export async function postJson<TRequest, TResponse>(
   url: string,
   payload?: TRequest,
+  config?: AxiosRequestConfig,
 ): Promise<TResponse> {
-  const hasPayload = payload !== undefined;
-  return requestJson<TResponse>(url, {
-    method: "POST",
-    headers: hasPayload ? { "Content-Type": "application/json" } : undefined,
-    body: hasPayload ? JSON.stringify(payload) : undefined,
-  });
+  try {
+    const response = await apiClient.post<TResponse>(url, payload, config);
+    return response.data;
+  } catch (error: unknown) {
+    handleAxiosError(error);
+  }
 }
 
-export async function deleteJson<TResponse>(url: string): Promise<TResponse> {
-  return requestJson<TResponse>(url, { method: "DELETE" });
+export async function putJson<TRequest, TResponse>(
+  url: string,
+  payload: TRequest,
+  config?: AxiosRequestConfig,
+): Promise<TResponse> {
+  try {
+    const response = await apiClient.put<TResponse>(url, payload, config);
+    return response.data;
+  } catch (error: unknown) {
+    handleAxiosError(error);
+  }
+}
+
+export async function patchJson<TRequest, TResponse>(
+  url: string,
+  payload?: TRequest,
+  config?: AxiosRequestConfig,
+): Promise<TResponse> {
+  try {
+    const response = await apiClient.patch<TResponse>(url, payload, config);
+    return response.data;
+  } catch (error: unknown) {
+    handleAxiosError(error);
+  }
+}
+
+export async function deleteRequest(
+  url: string,
+  config?: AxiosRequestConfig,
+): Promise<void> {
+  try {
+    await apiClient.delete(url, config);
+  } catch (error: unknown) {
+    handleAxiosError(error);
+  }
 }

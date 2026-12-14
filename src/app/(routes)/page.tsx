@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { queryEventsCatalog } from "@/app/api/_data/eventsCatalogStore";
 import { ExploreEventsClient } from "@/components/events/ExploreEventsClient";
 
 export const metadata: Metadata = {
@@ -9,6 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  const initialData = queryEventsCatalog({});
-  return <ExploreEventsClient initialData={initialData} />;
+  return <ExploreEventsClient />;
 }

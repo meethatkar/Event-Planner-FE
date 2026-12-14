@@ -8,24 +8,23 @@ import {
   EventHeroDetails,
   MobileCheckoutBar,
 } from "@/components/events";
-import { Navbar } from "@/components/outer-components";
+import { EmptyState, Navbar } from "@/components/outer-components";
 import { useEventCheckout } from "@/hooks/useEventCheckout";
-import type { EventDetail } from "@/types/events";
 
 interface EventDetailClientProps {
-  event: EventDetail;
+  eventId: string;
 }
 
-/** Client boundary orchestrating event details, promo math, booking checkout, and waitlist join. */
-export function EventDetailClient({ event }: EventDetailClientProps) {
-  const checkout = useEventCheckout(event);
+/** Client boundary orchestrating event loading, promo preview, booking checkout, and waitlist join. */
+export function EventDetailClient({ eventId }: EventDetailClientProps) {
+  const checkout = useEventCheckout(eventId);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
         activeRoute="explore"
         userShortName={checkout.userShortName}
-        unreadCount={2}
+        unreadCount={0}
       />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-12 flex flex-col gap-6">
@@ -45,18 +44,41 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
           </Link>
         </div>
 
-        {checkout.confirmation ? (
+        {checkout.isLoadingEvent ? (
+          <div
+            aria-label="Loading event details"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-pulse"
+          >
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              <div className="aspect-video w-full rounded-md bg-outline/60" />
+              <div className="h-9 w-2/3 rounded-[8px] bg-outline/70" />
+              <div className="h-24 w-full rounded-md bg-outline/50" />
+            </div>
+            <div className="lg:col-span-4 h-80 rounded-md bg-outline/60" />
+          </div>
+        ) : checkout.isNotFound || !checkout.event ? (
+          <EmptyState
+            iconSrc="/icons/search-off.svg"
+            title={checkout.isNotFound ? "Event not found" : "Unable to load event"}
+            description={
+              checkout.loadError ??
+              "This event may have been removed or is no longer available."
+            }
+            actionLabel="Explore Events"
+            actionHref="/"
+          />
+        ) : checkout.confirmation ? (
           <EventConfirmationView confirmation={checkout.confirmation} />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <EventHeroDetails
-              event={event}
+              event={checkout.event}
               availableSeats={checkout.availableSeats}
               availability={checkout.availability}
             />
 
             <EventCheckoutPanel
-              event={event}
+              event={checkout.event}
               availableSeats={checkout.availableSeats}
               isSoldOut={checkout.isSoldOut}
               quantity={checkout.quantity}
@@ -68,6 +90,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
               discountInr={checkout.discountInr}
               finalTotalInr={checkout.finalTotalInr}
               isSubmitting={checkout.isSubmitting}
+              isPreviewingPrice={checkout.isPreviewingPrice}
               submitStepText={checkout.submitStepText}
               hasConflict={checkout.hasConflict}
               checkoutError={checkout.checkoutError}
@@ -82,7 +105,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         )}
       </main>
 
-      {!checkout.confirmation && (
+      {checkout.event && !checkout.confirmation && (
         <MobileCheckoutBar
           availableSeats={checkout.availableSeats}
           isSoldOut={checkout.isSoldOut}
@@ -94,4 +117,3 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     </div>
   );
 }
-

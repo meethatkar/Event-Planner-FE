@@ -11,9 +11,12 @@ export type DashboardTab = "bookings" | "waitlists" | "notifications";
 
 export interface BookingItem {
   id: string;
+  eventId: string;
   eventName: string;
   dateLabel: string;
+  eventDateIso: string;
   venueLabel: string;
+  holderName: string;
   ticketCount: number;
   ticketCode: string;
   priceInr: number;
@@ -25,6 +28,7 @@ export interface BookingItem {
 
 export interface WaitlistEntry {
   id: string;
+  eventId: string;
   eventName: string;
   dateLabel: string;
   venueLabel: string;
@@ -36,6 +40,7 @@ export interface WaitlistEntry {
 
 export interface NotificationItem {
   id: string;
+  eventId: string;
   kind: NotificationKind;
   title: string;
   description: string;
@@ -68,4 +73,3 @@ export interface MarkNotificationsReadResponse {
 export function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
-

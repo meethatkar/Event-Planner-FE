@@ -167,6 +167,14 @@ export function markAllNotificationsAsRead(): number {
   return 0;
 }
 
+export function recordBookedTicket(booking: BookingItem): void {
+  bookingsState.unshift(booking);
+}
+
+export function recordWaitlistJoin(entry: WaitlistEntry): void {
+  waitlistsState.unshift(entry);
+}
+
 export function getTicketPassDetails(options: {
   code?: string | null;
   bookingId?: string | null;

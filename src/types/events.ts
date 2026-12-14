@@ -119,3 +119,89 @@ export function isEventSortOption(
   return value === "soonest" || value === "price-asc";
 }
 
+export const MAX_TICKETS_PER_BOOKING = 4;
+
+export interface EventDetail extends EventSummary {
+  fullDateRangeLabel: string;
+  fullVenueAddress: string;
+  organizerName: string;
+  organizerInitials: string;
+  isVerifiedOrganizer: boolean;
+  descriptionParagraphs: readonly string[];
+  nextWaitlistPosition: number;
+}
+
+export interface PromoRule {
+  code: string;
+  discountPct?: number;
+  flatInr?: number;
+  label: string;
+}
+
+const VALID_PROMO_RULES: Record<string, PromoRule> = {
+  EARLY20: { code: "EARLY20", discountPct: 20, label: "20% off" },
+  SAVE500: { code: "SAVE500", flatInr: 500, label: "₹500 off" },
+};
+
+export type PromoEvaluation =
+  | {
+      valid: true;
+      code: string;
+      discountInr: number;
+      label: string;
+    }
+  | {
+      valid: false;
+      message: string;
+    };
+
+export function evaluatePromoCode(
+  rawCode: string,
+  subtotalInr: number,
+): PromoEvaluation {
+  const normalized = rawCode.trim().toUpperCase();
+  if (!normalized) {
+    return { valid: false, message: "Enter a promo code to apply." };
+  }
+
+  const rule = VALID_PROMO_RULES[normalized];
+  if (!rule) {
+    return {
+      valid: false,
+      message: `Promo code "${normalized}" is invalid or expired.`,
+    };
+  }
+
+  const discountInr = rule.discountPct
+    ? Math.round(subtotalInr * (rule.discountPct / 100))
+    : Math.min(subtotalInr, rule.flatInr ?? 0);
+
+  return {
+    valid: true,
+    code: rule.code,
+    discountInr,
+    label: rule.label,
+  };
+}
+
+export interface BookEventPayload {
+  quantity: number;
+  promoCode?: string | null;
+}
+
+export interface WaitlistEventPayload {
+  quantity: number;
+}
+
+export interface CheckoutConfirmation {
+  mode: "BOOKED" | "WAITLISTED";
+  confirmationCode: string;
+  quantity: number;
+  totalPaidInr: number;
+  queuePosition: number | null;
+  eventTitle: string;
+  fullDateRangeLabel: string;
+  fullVenueAddress: string;
+  updatedAvailableSeats: number;
+}
+

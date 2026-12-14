@@ -1,7 +1,10 @@
-import { getJson } from "@/services/httpClient";
+import { getJson, postJson } from "@/services/httpClient";
 import type {
+  BookEventPayload,
+  CheckoutConfirmation,
   EventDiscoveryResponse,
   EventSearchParams,
+  WaitlistEventPayload,
 } from "@/types/events";
 
 export async function fetchEventsCatalog(
@@ -31,5 +34,25 @@ export async function fetchEventsCatalog(
   const queryString = query.toString();
   const url = queryString ? `/api/events?${queryString}` : "/api/events";
   return getJson<EventDiscoveryResponse>(url, signal);
+}
+
+export async function bookEventTickets(
+  eventId: string,
+  payload: BookEventPayload,
+): Promise<CheckoutConfirmation> {
+  return postJson<BookEventPayload, CheckoutConfirmation>(
+    `/api/events/${encodeURIComponent(eventId)}/book`,
+    payload,
+  );
+}
+
+export async function joinEventWaitlistQueue(
+  eventId: string,
+  payload: WaitlistEventPayload,
+): Promise<CheckoutConfirmation> {
+  return postJson<WaitlistEventPayload, CheckoutConfirmation>(
+    `/api/events/${encodeURIComponent(eventId)}/waitlist`,
+    payload,
+  );
 }
 

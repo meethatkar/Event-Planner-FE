@@ -27,8 +27,11 @@ async function requestJson<TResponse>(
   return data as TResponse;
 }
 
-export async function getJson<TResponse>(url: string): Promise<TResponse> {
-  return requestJson<TResponse>(url, { method: "GET" });
+export async function getJson<TResponse>(
+  url: string,
+  signal?: AbortSignal,
+): Promise<TResponse> {
+  return requestJson<TResponse>(url, { method: "GET", signal });
 }
 
 export async function postJson<TRequest, TResponse>(

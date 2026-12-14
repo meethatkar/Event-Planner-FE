@@ -7,7 +7,7 @@ import { BrandMark } from "@/components/outer-components/BrandMark";
 
 interface NavbarProps {
   activeRoute: "explore" | "dashboard";
-  userShortName: string;
+  userShortName?: string;
   unreadCount: number;
   onNotificationClick?: () => void;
 }
@@ -20,6 +20,7 @@ export function Navbar({
   onNotificationClick,
 }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const accountLabel = userShortName ?? "Sign In";
 
   const exploreLinkClasses =
     activeRoute === "explore"
@@ -30,6 +31,21 @@ export function Navbar({
     activeRoute === "dashboard"
       ? "text-primary bg-primary/5 font-semibold"
       : "text-on-surface-variant hover:text-on-surface hover:bg-background";
+
+  const bellButtonClasses =
+    "relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[8px] text-on-surface-variant hover:text-on-surface hover:bg-background transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+  const bellIconContent = (
+    <>
+      <Image unoptimized src="/icons/bell.svg" alt="" width={20} height={20} />
+      {unreadCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-secondary ring-2 ring-surface"
+        />
+      )}
+    </>
+  );
 
   return (
     <header className="sticky top-0 z-40 h-16 bg-surface border-b border-outline">
@@ -56,30 +72,28 @@ export function Navbar({
             My Tickets
           </Link>
 
-          <button
-            type="button"
-            onClick={onNotificationClick}
-            aria-label={`Notifications, ${unreadCount} unread`}
-            className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[8px] text-on-surface-variant hover:text-on-surface hover:bg-background transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Image
-              unoptimized
-              src="/icons/bell.svg"
-              alt=""
-              width={20}
-              height={20}
-            />
-            {unreadCount > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-secondary ring-2 ring-surface"
-              />
-            )}
-          </button>
+          {onNotificationClick ? (
+            <button
+              type="button"
+              onClick={onNotificationClick}
+              aria-label={`Notifications, ${unreadCount} unread`}
+              className={bellButtonClasses}
+            >
+              {bellIconContent}
+            </button>
+          ) : (
+            <Link
+              href="/dashboard"
+              aria-label={`Notifications, ${unreadCount} unread`}
+              className={bellButtonClasses}
+            >
+              {bellIconContent}
+            </Link>
+          )}
 
           <Link
             href="/login"
-            className="hidden md:inline-flex items-center gap-2 min-h-[44px] px-3 rounded-[8px] border border-outline bg-surface text-on-surface hover:bg-background font-body text-body-sm transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="hidden md:inline-flex items-center gap-2 min-h-[44px] px-4 rounded-[8px] border border-outline bg-surface text-on-surface hover:bg-background font-body text-body-sm transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Image
               unoptimized
@@ -88,7 +102,7 @@ export function Navbar({
               width={18}
               height={18}
             />
-            <span>{userShortName}</span>
+            <span>{accountLabel}</span>
           </Link>
 
           <button
@@ -138,7 +152,7 @@ export function Navbar({
             onClick={() => setIsMobileMenuOpen(false)}
             className="flex items-center min-h-[44px] px-3 rounded-[8px] text-on-surface hover:bg-background font-body text-body-sm"
           >
-            Sign Out
+            {userShortName ? "Sign Out" : "Sign In"}
           </Link>
         </div>
       )}

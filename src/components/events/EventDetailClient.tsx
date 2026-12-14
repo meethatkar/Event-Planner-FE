@@ -80,6 +80,7 @@ export function EventDetailClient({ eventId }: EventDetailClientProps) {
             <EventCheckoutPanel
               event={checkout.event}
               availableSeats={checkout.availableSeats}
+              isPastEvent={checkout.isPastEvent}
               isSoldOut={checkout.isSoldOut}
               quantity={checkout.quantity}
               maxQuantity={checkout.maxQuantity}
@@ -108,6 +109,7 @@ export function EventDetailClient({ eventId }: EventDetailClientProps) {
       {checkout.event && !checkout.confirmation && (
         <MobileCheckoutBar
           availableSeats={checkout.availableSeats}
+          isPastEvent={checkout.isPastEvent}
           isSoldOut={checkout.isSoldOut}
           finalTotalInr={checkout.finalTotalInr}
           isSubmitting={checkout.isSubmitting}

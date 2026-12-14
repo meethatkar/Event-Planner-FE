@@ -11,6 +11,7 @@ import {
   TextAreaField,
   type SelectOption,
 } from "@/components/outer-components";
+import { useMinFutureDateTimeLocal } from "@/hooks/useMinFutureDateTimeLocal";
 import { EVENT_CATEGORY_FILTERS } from "@/types/events";
 import {
   formatDateTimeLocalInput,
@@ -39,6 +40,7 @@ function buildInitialValues(
       title: "",
       description: "",
       category: "Tech",
+      coverImageUrl: "/images/events/tech-conf.svg",
       city: "",
       venue: "",
       eventDateLocal: "",
@@ -50,6 +52,7 @@ function buildInitialValues(
     title: editingEvent.title,
     description: editingEvent.description,
     category: editingEvent.category,
+    coverImageUrl: editingEvent.coverImageUrl || "/images/events/tech-conf.svg",
     city: editingEvent.city,
     venue: editingEvent.venue,
     eventDateLocal: formatDateTimeLocalInput(editingEvent.eventDateIso),
@@ -68,6 +71,7 @@ function EventFormModalContent({
   const [values, setValues] = useState<EventFormValues>(() =>
     buildInitialValues(editingEvent),
   );
+  const minDateTimeLocal = useMinFutureDateTimeLocal();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -141,6 +145,7 @@ function EventFormModalContent({
               id="event-date"
               label="Date & time"
               type="datetime-local"
+              min={minDateTimeLocal}
               required
               value={values.eventDateLocal}
               onChange={(e) =>

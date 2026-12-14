@@ -10,8 +10,10 @@ import {
   type BookingResponseDto,
   type EventResponseDto,
 } from "@/types/events";
-import type {
-  AnalyticsResponseDto,
+import {
+  formatDateTimeLocalInput,
+  toLocalDateTimeIso,
+  type AnalyticsResponseDto,
   CreateEventRequestDto,
   CreatePromoRequestDto,
   EventFormValues,
@@ -112,12 +114,8 @@ function toCreateEventRequest(
   status = "PUBLISHED",
   coverImageUrl = "",
 ): CreateEventRequestDto {
-  const parsedDate = values.eventDateLocal
-    ? new Date(values.eventDateLocal)
-    : new Date();
-  const isoDate = Number.isNaN(parsedDate.getTime())
-    ? new Date().toISOString().slice(0, 19)
-    : parsedDate.toISOString().slice(0, 19);
+  const fallbackLocal = formatDateTimeLocalInput(new Date().toISOString());
+  const eventDate = toLocalDateTimeIso(values.eventDateLocal || fallbackLocal);
 
   return {
     title: values.title.trim(),
@@ -126,7 +124,7 @@ function toCreateEventRequest(
     city: values.city.trim(),
     venue: values.venue.trim(),
     coverImageUrl,
-    eventDate: isoDate,
+    eventDate,
     ticketPrice: Number(values.ticketPrice) || 0,
     totalCapacity: Math.max(1, Number(values.totalCapacity) || 1),
     status,
@@ -169,7 +167,7 @@ export async function createOrganizerEvent(
 ): Promise<OrganizerEventRow> {
   const dto = await postJson<CreateEventRequestDto, EventResponseDto>(
     "/api/organizer/events",
-    toCreateEventRequest(values),
+    toCreateEventRequest(values, "PUBLISHED", values.coverImageUrl),
   );
   return mapEventDtoToRow(dto);
 }

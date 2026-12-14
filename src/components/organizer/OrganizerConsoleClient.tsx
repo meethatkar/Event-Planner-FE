@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   CancelEventModal,
   EventFormModal,
@@ -13,7 +14,6 @@ import {
 } from "@/components/organizer";
 import {
   AlertBanner,
-  Button,
   EmptyState,
   Navbar,
 } from "@/components/outer-components";
@@ -57,23 +57,19 @@ export function OrganizerConsoleClient() {
                 </p>
               </div>
 
-              <Button
-                variant="primary"
-                size="md"
-                onClick={org.openCreateEventModal}
-                className="h-11 px-5 self-start sm:self-auto"
+              <Link
+                href="/create-event"
+                className="min-h-[44px] h-11 px-5 rounded-[8px] bg-primary hover:bg-primary-hover text-on-primary font-body text-body-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-[100ms] ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 self-start sm:self-auto"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Image
-                    unoptimized
-                    src="/icons/plus-white.svg"
-                    alt=""
-                    width={18}
-                    height={18}
-                  />
-                  <span>Create Event</span>
-                </span>
-              </Button>
+                <Image
+                  unoptimized
+                  src="/icons/plus-white.svg"
+                  alt=""
+                  width={18}
+                  height={18}
+                />
+                <span>Create Event</span>
+              </Link>
             </header>
 
             {org.consoleError && (
@@ -110,7 +106,6 @@ export function OrganizerConsoleClient() {
                     onEditEvent={org.openEditEventModal}
                     onJumpTab={org.jumpToEventTab}
                     onCancelEvent={org.openCancelEventModal}
-                    onCreateEvent={org.openCreateEventModal}
                   />
                 ) : org.activeTab === "attendees" ? (
                   <OrganizerRosterPanel

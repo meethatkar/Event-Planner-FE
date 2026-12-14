@@ -8,7 +8,6 @@ interface OrganizerEventsPanelProps {
   onEditEvent: (event: OrganizerEventRow) => void;
   onJumpTab: (eventId: string, tab: OrganizerTab) => void;
   onCancelEvent: (event: OrganizerEventRow) => void;
-  onCreateEvent: () => void;
 }
 
 /** Responsive My Events table (desktop) and stacked cards (mobile). */
@@ -17,7 +16,6 @@ export function OrganizerEventsPanel({
   onEditEvent,
   onJumpTab,
   onCancelEvent,
-  onCreateEvent,
 }: OrganizerEventsPanelProps) {
   if (events.length === 0) {
     return (
@@ -26,7 +24,7 @@ export function OrganizerEventsPanel({
         title="No events published yet"
         description="Create your first capacity-managed event to start accepting bookings and waitlists."
         actionLabel="Create Event"
-        onAction={onCreateEvent}
+        actionHref="/create-event"
       />
     );
   }

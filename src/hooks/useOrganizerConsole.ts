@@ -15,6 +15,7 @@ import { useAuthStore } from "@/store/authStore";
 import { HttpServiceError } from "@/types/api";
 import {
   formatDateTimeLocalInput,
+  isFutureEventDate,
   type EventFormValues,
   type OrganizerAnalytics,
   type OrganizerEventRoster,
@@ -294,6 +295,11 @@ export function useOrganizerConsole() {
         return;
       }
 
+      if (!isFutureEventDate(values.eventDateLocal)) {
+        setEventModalError("Event date & time must be in the future.");
+        return;
+      }
+
       setIsSavingEvent(true);
       setEventModalError(null);
 
@@ -394,6 +400,7 @@ export function useOrganizerConsole() {
           title: cancelTargetEvent.title,
           description: cancelTargetEvent.description,
           category: cancelTargetEvent.category,
+          coverImageUrl: cancelTargetEvent.coverImageUrl,
           city: cancelTargetEvent.city,
           venue: cancelTargetEvent.venue,
           eventDateLocal: formatDateTimeLocalInput(

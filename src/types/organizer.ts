@@ -125,12 +125,22 @@ export interface EventFormValues {
   title: string;
   description: string;
   category: string;
+  coverImageUrl: string;
   city: string;
   venue: string;
   eventDateLocal: string;
   totalCapacity: string;
   ticketPrice: string;
 }
+
+export const EVENT_COVER_PRESETS: readonly { value: string; label: string }[] = [
+  { value: "/images/events/tech-conf.svg", label: "Tech Conference Stage" },
+  { value: "/images/event-sprint-banner.svg", label: "Design Studio Workshop" },
+  { value: "/images/events/indie-music.svg", label: "Rooftop Live Music" },
+  { value: "/images/events/morning-run.svg", label: "Morning Run & Sports" },
+  { value: "/images/events/founder-summit.svg", label: "Founders & Business" },
+  { value: "/images/events/ai-meetup.svg", label: "AI & Systems Meetup" },
+];
 
 export interface PromoFormValues {
   code: string;
@@ -147,5 +157,31 @@ export function formatDateTimeLocalInput(isoDate: string): string {
   }
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+}
+
+export function getMinFutureDateTimeLocal(): string {
+  return formatDateTimeLocalInput(new Date(Date.now() + 60_000).toISOString());
+}
+
+export function isFutureEventDate(dateValue: string): boolean {
+  if (!dateValue) {
+    return false;
+  }
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+  return parsed.getTime() > Date.now();
+}
+
+export function toLocalDateTimeIso(dateLocal: string): string {
+  const trimmed = dateLocal.trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed}:00`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(trimmed)) {
+    return trimmed.slice(0, 19);
+  }
+  return formatDateTimeLocalInput(trimmed) + ":00";
 }
 

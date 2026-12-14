@@ -60,8 +60,9 @@ export interface PricePreviewResponseDto {
   subtotal: number;
   discountAmount: number;
   finalPrice: number;
-  promoApplied: boolean;
-  message: string;
+  promoApplied?: boolean;
+  appliedPromoCode?: string | null;
+  message?: string;
 }
 
 export interface BookingResponseDto {

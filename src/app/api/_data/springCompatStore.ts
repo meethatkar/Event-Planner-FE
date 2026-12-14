@@ -362,6 +362,7 @@ export function computeSpringPricePreview(
       discountAmount: 0,
       finalPrice: subtotal,
       promoApplied: false,
+      appliedPromoCode: null,
       message: "No promo code applied",
     };
   }
@@ -369,8 +370,8 @@ export function computeSpringPricePreview(
   let discountAmount = 0;
   let message = "";
 
-  if (normalized === "EARLY20" || normalized === "WELCOME20") {
-    discountAmount = Math.round(subtotal * 0.2);
+  if (normalized === "EARLY20" || normalized === "WELCOME20" || normalized === "SAVE20") {
+    discountAmount = Math.round(subtotal * 20) / 100;
     message = `Promo ${normalized} applied (20% off)`;
   } else if (normalized === "SAVE500") {
     discountAmount = Math.min(subtotal, 500);
@@ -383,6 +384,7 @@ export function computeSpringPricePreview(
       discountAmount: 0,
       finalPrice: subtotal,
       promoApplied: false,
+      appliedPromoCode: null,
       message: `Promo code "${normalized}" is invalid or expired.`,
     };
   }
@@ -394,6 +396,7 @@ export function computeSpringPricePreview(
     discountAmount,
     finalPrice: Math.max(0, subtotal - discountAmount),
     promoApplied: true,
+    appliedPromoCode: normalized,
     message,
   };
 }
@@ -410,6 +413,13 @@ export function createSpringBooking(params: {
   const event = eventsState.find((e) => e.id === params.eventId);
   if (!event) {
     return { kind: "error", status: 404, message: "Event not found." };
+  }
+  if (new Date(event.eventDate).getTime() <= Date.now()) {
+    return {
+      kind: "error",
+      status: 400,
+      message: "Cannot book a past event.",
+    };
   }
   if (event.availableSeats < params.quantity) {
     return {

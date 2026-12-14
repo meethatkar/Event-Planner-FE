@@ -28,6 +28,7 @@ export function useEventCheckout(eventId: string) {
   const [isLoadingEvent, setIsLoadingEvent] = useState(true);
   const [isNotFound, setIsNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isPastEvent, setIsPastEvent] = useState(false);
 
   const [availableSeats, setAvailableSeats] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -61,6 +62,10 @@ export function useEventCheckout(eventId: string) {
       .then((loaded) => {
         setEvent(loaded);
         setAvailableSeats(loaded.availableSeats);
+        const parsedTime = loaded.eventDateIso
+          ? new Date(loaded.eventDateIso).getTime()
+          : Number.NaN;
+        setIsPastEvent(!Number.isNaN(parsedTime) && parsedTime <= Date.now());
         setIsNotFound(false);
         setLoadError(null);
       })
@@ -201,7 +206,15 @@ export function useEventCheckout(eventId: string) {
 
   const runCheckout = useCallback(
     async (mode: "BOOK" | "WAITLIST") => {
-      if (!event || isSubmitting) {
+      if (!event || isSubmitting || isPastEvent) {
+        return;
+      }
+
+      const eventTimestamp = event.eventDateIso
+        ? new Date(event.eventDateIso).getTime()
+        : Number.NaN;
+      if (!Number.isNaN(eventTimestamp) && eventTimestamp <= Date.now()) {
+        setIsPastEvent(true);
         return;
       }
 
@@ -297,6 +310,7 @@ export function useEventCheckout(eventId: string) {
     [
       event,
       isSubmitting,
+      isPastEvent,
       isAuthenticated,
       router,
       clearStepTimers,
@@ -330,6 +344,7 @@ export function useEventCheckout(eventId: string) {
     isNotFound,
     loadError,
     availableSeats,
+    isPastEvent,
     isSoldOut,
     quantity,
     maxQuantity,

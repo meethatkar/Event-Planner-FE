@@ -8,7 +8,10 @@ import {
   requireOrganizerClaims,
   springError,
 } from "@/app/api/_utils/springResponse";
-import type { CreateEventRequestDto } from "@/types/organizer";
+import {
+  isFutureEventDate,
+  type CreateEventRequestDto,
+} from "@/types/organizer";
 
 export async function GET(request: Request) {
   await connection();
@@ -48,6 +51,13 @@ export async function POST(request: Request) {
       400,
       "Bad Request",
       "Title, schedule, city, venue, and capacity (>= 1) are required.",
+    );
+  }
+  if (!isFutureEventDate(eventDate)) {
+    return springError(
+      400,
+      "Bad Request",
+      "Event date & time must be in the future.",
     );
   }
 

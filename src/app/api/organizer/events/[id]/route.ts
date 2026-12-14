@@ -5,7 +5,10 @@ import {
   requireOrganizerClaims,
   springError,
 } from "@/app/api/_utils/springResponse";
-import type { CreateEventRequestDto } from "@/types/organizer";
+import {
+  isFutureEventDate,
+  type CreateEventRequestDto,
+} from "@/types/organizer";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -40,11 +43,20 @@ export async function PUT(request: Request, context: RouteContext) {
   const ticketPrice =
     typeof body.ticketPrice === "number" ? body.ticketPrice : 0;
 
+  const status = typeof body.status === "string" ? body.status : "PUBLISHED";
+
   if (!title || !city || !venue || !eventDate || totalCapacity < 1) {
     return springError(
       400,
       "Bad Request",
       "Title, schedule, city, venue, and capacity (>= 1) are required.",
+    );
+  }
+  if (status !== "CANCELLED" && !isFutureEventDate(eventDate)) {
+    return springError(
+      400,
+      "Bad Request",
+      "Event date & time must be in the future.",
     );
   }
 
@@ -60,7 +72,7 @@ export async function PUT(request: Request, context: RouteContext) {
     eventDate,
     ticketPrice: Math.max(0, ticketPrice),
     totalCapacity,
-    status: typeof body.status === "string" ? body.status : "PUBLISHED",
+    status,
   };
 
   const updated = updateOrganizerEventRecord(eventId, dto);

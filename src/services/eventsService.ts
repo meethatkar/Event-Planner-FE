@@ -144,14 +144,27 @@ export async function previewBookingPrice(
     body,
   );
 
+  const promoApplied =
+    typeof dto.promoApplied === "boolean"
+      ? dto.promoApplied
+      : Boolean(dto.appliedPromoCode) && dto.discountAmount > 0;
+  const appliedCode = dto.appliedPromoCode ?? (promoApplied ? body.promoCode : null);
+  const message =
+    dto.message ||
+    (promoApplied && appliedCode
+      ? `Code ${appliedCode} applied (₹${dto.discountAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} off).`
+      : body.promoCode
+        ? `Promo code "${body.promoCode}" is invalid or expired.`
+        : "");
+
   return {
     unitPriceInr: dto.unitPrice,
     quantity: dto.quantity,
     subtotalInr: dto.subtotal,
     discountAmountInr: dto.discountAmount,
     finalPriceInr: dto.finalPrice,
-    promoApplied: dto.promoApplied,
-    message: dto.message,
+    promoApplied,
+    message,
   };
 }
 

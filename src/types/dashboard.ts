@@ -71,5 +71,5 @@ export interface MarkNotificationsReadResponse {
 }
 
 export function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString("en-IN")}`;
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }

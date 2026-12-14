@@ -6,6 +6,7 @@ import type { EventDetail } from "@/types/events";
 interface EventCheckoutPanelProps {
   event: EventDetail;
   availableSeats: number;
+  isPastEvent: boolean;
   isSoldOut: boolean;
   quantity: number;
   maxQuantity: number;
@@ -32,6 +33,7 @@ interface EventCheckoutPanelProps {
 export function EventCheckoutPanel({
   event,
   availableSeats,
+  isPastEvent,
   isSoldOut,
   quantity,
   maxQuantity,
@@ -53,15 +55,19 @@ export function EventCheckoutPanel({
   onSubmitPrimary,
   onSubmitConflictWaitlist,
 }: EventCheckoutPanelProps) {
-  const scarcityLabel = isSoldOut
-    ? "Waitlist Open"
-    : availableSeats <= 5
-      ? `Only ${availableSeats} ${availableSeats === 1 ? "seat" : "seats"} remaining`
-      : `${availableSeats} seats available`;
+  const scarcityLabel = isPastEvent
+    ? "Event Ended"
+    : isSoldOut
+      ? "Waitlist Open"
+      : availableSeats <= 5
+        ? `Only ${availableSeats} ${availableSeats === 1 ? "seat" : "seats"} remaining`
+        : `${availableSeats} seats available`;
 
-  const primaryCtaLabel = isSoldOut
-    ? "Join Waitlist"
-    : `Book Now · ${formatInr(finalTotalInr)}`;
+  const primaryCtaLabel = isPastEvent
+    ? "Event Ended"
+    : isSoldOut
+      ? "Join Waitlist"
+      : `Book Now · ${formatInr(finalTotalInr)}`;
 
   return (
     <aside className="lg:col-span-4 lg:sticky lg:top-24">
@@ -272,6 +278,12 @@ export function EventCheckoutPanel({
           </div>
         )}
 
+        {isPastEvent && (
+          <AlertBanner variant="error">
+            This event has already started or ended. Cannot book a past event.
+          </AlertBanner>
+        )}
+
         {checkoutError && (
           <AlertBanner variant="error">{checkoutError}</AlertBanner>
         )}
@@ -299,7 +311,7 @@ export function EventCheckoutPanel({
           variant={isSoldOut ? "secondary" : "primary"}
           size="lg"
           fullWidth
-          disabled={isSubmitting}
+          disabled={isSubmitting || isPastEvent}
           onClick={onSubmitPrimary}
         >
           {primaryCtaLabel}
